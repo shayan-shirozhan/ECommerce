@@ -1,3 +1,4 @@
+using ECommerce.API.RateLimiting;
 using ECommerce.API.Contracts.Catalog;
 using ECommerce.Application.Abstractions.Identity;
 using ECommerce.Application.Features.Catalog.Categories.CreateCategory;
@@ -42,6 +43,7 @@ public class CategoriesController(ISender sender) : ControllerBase
     }
 
     [HttpPost]
+    [WriteRateLimited]
     public async Task<ActionResult> Create(
         CreateCategoryCommand command,
         CancellationToken cancellationToken)
@@ -55,6 +57,7 @@ public class CategoriesController(ISender sender) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [WriteRateLimited]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] UpdateCategoryRequest request,
@@ -71,6 +74,7 @@ public class CategoriesController(ISender sender) : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [WriteRateLimited]
     public async Task<IActionResult> Delete(
         Guid id,
         CancellationToken cancellationToken)

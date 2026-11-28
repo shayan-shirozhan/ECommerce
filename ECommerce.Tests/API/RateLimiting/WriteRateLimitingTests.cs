@@ -108,12 +108,64 @@ public sealed class WriteRateLimitingTests
     [TestCase(typeof(SellerRequestsController), nameof(SellerRequestsController.Approve))]
     [TestCase(typeof(SellerRequestsController), nameof(SellerRequestsController.Reject))]
     [TestCase(typeof(UsersController), nameof(UsersController.UpdateMyProfile))]
+    [TestCase(typeof(AdminPaymentsController), nameof(AdminPaymentsController.ResolvePayment))]
+    [TestCase(typeof(BrandsController), nameof(BrandsController.Create))]
+    [TestCase(typeof(BrandsController), nameof(BrandsController.Update))]
+    [TestCase(typeof(BrandsController), nameof(BrandsController.Delete))]
+    [TestCase(typeof(CategoriesController), nameof(CategoriesController.Create))]
+    [TestCase(typeof(CategoriesController), nameof(CategoriesController.Update))]
+    [TestCase(typeof(CategoriesController), nameof(CategoriesController.Delete))]
+    [TestCase(typeof(ProductsController), nameof(ProductsController.Create))]
+    [TestCase(typeof(ProductsController), nameof(ProductsController.Update))]
+    [TestCase(typeof(ProductsController), nameof(ProductsController.Activate))]
+    [TestCase(typeof(ProductsController), nameof(ProductsController.Deactivate))]
+    [TestCase(typeof(ProductImagesController), nameof(ProductImagesController.Create))]
+    [TestCase(typeof(ProductImagesController), nameof(ProductImagesController.Delete))]
+    [TestCase(typeof(ProductVariantsController), nameof(ProductVariantsController.Create))]
+    [TestCase(typeof(ProductVariantsController), nameof(ProductVariantsController.Update))]
+    [TestCase(typeof(ProductVariantsController), nameof(ProductVariantsController.Activate))]
+    [TestCase(typeof(ProductVariantsController), nameof(ProductVariantsController.Deactivate))]
+    [TestCase(typeof(SellerOffersController), nameof(SellerOffersController.Create))]
+    [TestCase(typeof(SellerOffersController), nameof(SellerOffersController.UpdatePrice))]
+    [TestCase(typeof(SellerOffersController), nameof(SellerOffersController.UpdateStock))]
+    [TestCase(typeof(SellerOffersController), nameof(SellerOffersController.Activate))]
+    [TestCase(typeof(SellerOffersController), nameof(SellerOffersController.Deactivate))]
+    [TestCase(typeof(SellerOrdersController), nameof(SellerOrdersController.UpdateSellerOrderStatus))]
     public void Configured_write_actions_should_use_the_write_policy(Type controllerType, string actionName)
     {
         var action = controllerType.GetMethod(actionName, BindingFlags.Instance | BindingFlags.Public);
         Assert.That(action, Is.Not.Null, $"Could not find {controllerType.Name}.{actionName}.");
 
         Assert.That(action!.GetCustomAttribute<WriteRateLimitedAttribute>(), Is.Not.Null);
+    }
+
+    [Test]
+    public void Every_mutating_controller_action_should_have_a_write_or_auth_rate_limit_policy()
+    {
+        var controllerTypes = typeof(CartController).Assembly.GetTypes()
+            .Where(type => type.IsClass &&
+                           !type.IsAbstract &&
+                           type.Namespace == typeof(CartController).Namespace &&
+                           type.Name.EndsWith("Controller", StringComparison.Ordinal));
+
+        var uncoveredActions = controllerTypes
+            .SelectMany(controllerType => controllerType.GetMethods(BindingFlags.Instance | BindingFlags.Public)
+                .Where(method => method.GetCustomAttributes<Microsoft.AspNetCore.Mvc.Routing.HttpMethodAttribute>(inherit: true)
+                    .SelectMany(attribute => attribute.HttpMethods)
+                    .Any(httpMethod => httpMethod is "POST" or "PUT" or "PATCH" or "DELETE"))
+                .Where(method =>
+                    method.GetCustomAttribute<WriteRateLimitedAttribute>(inherit: true) is null &&
+                    method.GetCustomAttribute<Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute>(inherit: true) is null &&
+                    controllerType.GetCustomAttribute<Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute>(inherit: true) is null)
+                .Select(method => $"{controllerType.Name}.{method.Name}"))
+            .OrderBy(name => name)
+            .ToArray();
+
+        Assert.That(
+            uncoveredActions,
+            Is.Empty,
+            "Every mutating controller action must use either [WriteRateLimited] or an explicit auth rate-limit policy. " +
+            $"Uncovered actions: {string.Join(", ", uncoveredActions)}");
     }
 
     [Test]

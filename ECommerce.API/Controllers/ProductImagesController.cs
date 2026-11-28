@@ -1,4 +1,5 @@
-﻿using ECommerce.Application.Abstractions.Identity;
+﻿using ECommerce.API.RateLimiting;
+using ECommerce.Application.Abstractions.Identity;
 using ECommerce.Application.Features.Catalog.ProductImages.CreateProductImage;
 using ECommerce.Application.Features.Catalog.ProductImages.DeleteProductImage;
 using ECommerce.Application.Features.Catalog.ProductImages.GetProductImageById;
@@ -22,6 +23,7 @@ public class ProductImagesController(ISender sender) : ControllerBase
     }
 
     [HttpPost]
+    [WriteRateLimited]
     public async Task<ActionResult> Create(CreateProductImageCommand command, CancellationToken cancellationToken)
     {
         var imageId = await sender.Send(command, cancellationToken);
@@ -29,6 +31,7 @@ public class ProductImagesController(ISender sender) : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [WriteRateLimited]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

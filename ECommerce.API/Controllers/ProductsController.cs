@@ -1,4 +1,5 @@
-﻿using ECommerce.API.Contracts.Catalog;
+﻿using ECommerce.API.RateLimiting;
+using ECommerce.API.Contracts.Catalog;
 using ECommerce.Application.Abstractions.Identity;
 using ECommerce.Application.Features.Catalog.Products.ActivateProduct;
 using ECommerce.Application.Features.Catalog.Products.CreateProduct;
@@ -59,6 +60,7 @@ public class ProductsController(ISender sender) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [WriteRateLimited]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] UpdateProductRequest request,
@@ -77,6 +79,7 @@ public class ProductsController(ISender sender) : ControllerBase
     }
 
     [HttpPut("{id:guid}/activate")]
+    [WriteRateLimited]
     public async Task<IActionResult> Activate(
         Guid id,
         CancellationToken cancellationToken)
@@ -89,6 +92,7 @@ public class ProductsController(ISender sender) : ControllerBase
     }
 
     [HttpPut("{id:guid}/deactivate")]
+    [WriteRateLimited]
     public async Task<IActionResult> Deactivate(
         Guid id,
         CancellationToken cancellationToken)
@@ -101,6 +105,7 @@ public class ProductsController(ISender sender) : ControllerBase
     }
 
     [HttpPost]
+    [WriteRateLimited]
     public async Task<ActionResult> Create(
         CreateProductCommand command,
         CancellationToken cancellationToken)
