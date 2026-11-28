@@ -1,4 +1,5 @@
 # ECommerce — Multi-Vendor Marketplace Backend
+[![CI](https://github.com/shayan-shirozhan/ECommerce/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/shayan-shirozhan/ECommerce/actions/workflows/ci.yml) [![Coverage](https://img.shields.io/badge/coverage-reported%20in%20CI%20summary-informational)](https://github.com/shayan-shirozhan/ECommerce/actions/workflows/ci.yml)
 
 A multi-vendor marketplace backend built with **.NET 10**, **ASP.NET Core**, and **PostgreSQL**. The project is designed as a portfolio-quality backend: it demonstrates the core customer purchase journey, seller-specific order fulfillment, payment verification and reconciliation, and role-protected administration APIs.
 
@@ -330,6 +331,8 @@ dotnet test ECommerce.slnx --configuration Release
 ```
 
 The integration and end-to-end tests use Testcontainers and require Docker to be available. The API end-to-end test setup and coverage are described in [API integration testing](docs/api-integration-testing.md).
+
+Pull requests and pushes to `main` run the GitHub Actions quality gates: Release build, NUnit tests, changed-file formatting verification, a line/branch coverage summary, Docker runtime health smoke tests, and public Demo Compose validation. The coverage badge links to the workflow because the exact line and branch percentages are published in each run summary rather than maintained as a static README value.
 
 ## Documentation
 
