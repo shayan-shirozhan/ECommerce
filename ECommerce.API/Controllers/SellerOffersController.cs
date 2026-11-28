@@ -1,3 +1,4 @@
+using ECommerce.API.RateLimiting;
 using ECommerce.Application.Abstractions.Identity;
 using ECommerce.Application.Features.Catalog.ProductVariants.SellerOffers.ActiveSellerOffer;
 using ECommerce.Application.Features.Catalog.ProductVariants.SellerOffers.CreateSellerOffer;
@@ -49,6 +50,7 @@ public class SellerOffersController(ISender sender) : ControllerBase
     }
 
     [HttpPost]
+    [WriteRateLimited]
     public async Task<ActionResult> Create(CreateSellerOfferCommand command, CancellationToken cancellationToken)
     {
         var offerId = await sender.Send(command, cancellationToken);
@@ -56,6 +58,7 @@ public class SellerOffersController(ISender sender) : ControllerBase
     }
 
     [HttpPut("price")]
+    [WriteRateLimited]
     public async Task<IActionResult> UpdatePrice(UpdateSellerOfferPriceCommand command,
         CancellationToken cancellationToken)
     {
@@ -64,6 +67,7 @@ public class SellerOffersController(ISender sender) : ControllerBase
     }
 
     [HttpPut("stock")]
+    [WriteRateLimited]
     public async Task<IActionResult> UpdateStock(UpdateSellerOfferStockCommand command,
         CancellationToken cancellationToken)
     {
@@ -72,6 +76,7 @@ public class SellerOffersController(ISender sender) : ControllerBase
     }
 
     [HttpPut("activate")]
+    [WriteRateLimited]
     public async Task<IActionResult> Activate(ActivateSellerOfferCommand command,
         CancellationToken cancellationToken)
     {
@@ -80,6 +85,7 @@ public class SellerOffersController(ISender sender) : ControllerBase
     }
 
     [HttpPut("deactivate")]
+    [WriteRateLimited]
     public async Task<IActionResult> Deactivate(DeactivateSellerOfferCommand command,
         CancellationToken cancellationToken)
     {

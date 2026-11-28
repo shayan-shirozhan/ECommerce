@@ -1,3 +1,4 @@
+using ECommerce.API.RateLimiting;
 using ECommerce.API.Contracts.Catalog;
 using ECommerce.Application.Abstractions.Identity;
 using ECommerce.Application.Features.Catalog.Brands.CreateBrand;
@@ -42,6 +43,7 @@ public class BrandsController(ISender sender) : ControllerBase
     }
 
     [HttpPost]
+    [WriteRateLimited]
     public async Task<ActionResult> Create(
         CreateBrandCommand command,
         CancellationToken cancellationToken)
@@ -55,6 +57,7 @@ public class BrandsController(ISender sender) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [WriteRateLimited]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] UpdateBrandRequest request,
@@ -68,6 +71,7 @@ public class BrandsController(ISender sender) : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [WriteRateLimited]
     public async Task<IActionResult> Delete(
         Guid id,
         CancellationToken cancellationToken)

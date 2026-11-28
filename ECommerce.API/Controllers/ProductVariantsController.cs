@@ -1,3 +1,4 @@
+using ECommerce.API.RateLimiting;
 using ECommerce.API.Contracts.Catalog;
 using ECommerce.Application.Abstractions.Identity;
 using ECommerce.Application.Features.Catalog.ProductVariants.CreateProductVariant;
@@ -25,6 +26,7 @@ public class ProductVariantsController(ISender sender) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [WriteRateLimited]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -44,6 +46,7 @@ public class ProductVariantsController(ISender sender) : ControllerBase
     }
 
     [HttpPut("{id:guid}/activate")]
+    [WriteRateLimited]
     public async Task<IActionResult> Activate(Guid id, CancellationToken cancellationToken)
     {
         await sender.Send(new ActivateProductVariantCommand(id), cancellationToken);
@@ -51,6 +54,7 @@ public class ProductVariantsController(ISender sender) : ControllerBase
     }
 
     [HttpPut("{id:guid}/deactivate")]
+    [WriteRateLimited]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
     {
         await sender.Send(new DeactivateProductVariantCommand(id), cancellationToken);
@@ -58,6 +62,7 @@ public class ProductVariantsController(ISender sender) : ControllerBase
     }
 
     [HttpPost]
+    [WriteRateLimited]
     public async Task<ActionResult> Create(CreateProductVariantsCommand command, CancellationToken cancellationToken)
     {
         var variantId = await sender.Send(command, cancellationToken);

@@ -1,3 +1,4 @@
+using ECommerce.API.RateLimiting;
 using ECommerce.Application.Abstractions.Identity;
 using ECommerce.Application.Features.Payments.ResolveAdminPayment;
 using ECommerce.Domain.Enums;
@@ -13,6 +14,7 @@ namespace ECommerce.API.Controllers;
 public sealed class AdminPaymentsController(ISender sender) : ControllerBase
 {
     [HttpPost("{paymentId:guid}/resolve")]
+    [WriteRateLimited]
     [ProducesResponseType(typeof(ResolveAdminPaymentResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

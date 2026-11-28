@@ -1,3 +1,4 @@
+using ECommerce.API.RateLimiting;
 using ECommerce.API.Contracts.Orders;
 using ECommerce.Application.Abstractions.Identity;
 using ECommerce.Application.Features.Orders.GetSellerOrderById;
@@ -49,6 +50,7 @@ public sealed class SellerOrdersController(ISender sender) : ControllerBase
     }
 
     [HttpPatch("{orderId:guid}/status")]
+    [WriteRateLimited]
     [ProducesResponseType(
         typeof(UpdateSellerOrderStatusResponse),
         StatusCodes.Status200OK)]
