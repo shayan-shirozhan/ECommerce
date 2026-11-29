@@ -13,7 +13,7 @@ WORKDIR /src/ECommerce.API
 RUN dotnet publish "ECommerce.API.csproj" --configuration Release --no-restore --output /app/publish /p:UseAppHost=false
 
 # Runtime stage
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 ENV ASPNETCORE_HTTP_PORTS=8080
