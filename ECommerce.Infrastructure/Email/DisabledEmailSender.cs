@@ -9,7 +9,7 @@ internal sealed class DisabledEmailSender(ILogger<DisabledEmailSender> logger) :
     {
         cancellationToken.ThrowIfCancellationRequested();
         logger.LogWarning(
-            "Password reset email delivery is not configured. No email was sent. Register a production IEmailSender implementation to enable delivery.");
+            "Email delivery is not configured. No email was sent. Configure an SMTP IEmailSender to enable account email workflows.");
         return Task.CompletedTask;
     }
 }

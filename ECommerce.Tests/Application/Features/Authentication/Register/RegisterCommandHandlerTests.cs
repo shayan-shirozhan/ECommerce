@@ -1,3 +1,4 @@
+using ECommerce.Application.Abstractions.Email;
 using ECommerce.Application.Abstractions.Identity;
 using ECommerce.Application.Features.Authentication.Register;
 
@@ -11,7 +12,8 @@ public sealed class RegisterCommandHandlerTests
         var createdUser = new CreatedIdentityUser(Guid.NewGuid(), "customer@test.com");
         var identityService = new FakeIdentityService { CreatedUser = createdUser };
         var userRoleService = new FakeUserRoleService();
-        var handler = new RegisterCommandHandler(identityService, userRoleService);
+        var emailConfirmationService = new FakeEmailConfirmationEmailService();
+        var handler = new RegisterCommandHandler(identityService, userRoleService, emailConfirmationService);
 
         var result = await handler.Handle(
             new RegisterCommand(
@@ -31,6 +33,7 @@ public sealed class RegisterCommandHandlerTests
             Assert.That(userRoleService.LastUserId, Is.EqualTo(createdUser.Id));
             Assert.That(userRoleService.LastRole, Is.EqualTo(ApplicationRoles.Customer));
             Assert.That(identityService.DeleteUserCalled, Is.False);
+            Assert.That(emailConfirmationService.LastEmail, Is.EqualTo(createdUser.Email));
         });
     }
 
@@ -43,7 +46,7 @@ public sealed class RegisterCommandHandlerTests
         {
             ExceptionToThrow = new InvalidOperationException("Role assignment failed.")
         };
-        var handler = new RegisterCommandHandler(identityService, userRoleService);
+        var handler = new RegisterCommandHandler(identityService, userRoleService, new FakeEmailConfirmationEmailService());
 
         var exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await handler.Handle(
@@ -70,7 +73,7 @@ public sealed class RegisterCommandHandlerTests
         {
             ExceptionToThrow = new InvalidOperationException("Role assignment failed.")
         };
-        var handler = new RegisterCommandHandler(identityService, userRoleService);
+        var handler = new RegisterCommandHandler(identityService, userRoleService, new FakeEmailConfirmationEmailService());
 
         var exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await handler.Handle(
@@ -141,6 +144,28 @@ public sealed class RegisterCommandHandlerTests
             string newPassword,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException("Password reset is not used by registration tests.");
+
+        public Task<string?> GenerateEmailConfirmationTokenAsync(
+            string email,
+            CancellationToken cancellationToken = default)
+            => throw new NotSupportedException("Email confirmation is not used by registration handler tests.");
+
+        public Task ConfirmEmailAsync(
+            string email,
+            string token,
+            CancellationToken cancellationToken = default)
+            => throw new NotSupportedException("Email confirmation is not used by registration handler tests.");
+    }
+
+    private sealed class FakeEmailConfirmationEmailService : IEmailConfirmationEmailService
+    {
+        public string? LastEmail { get; private set; }
+
+        public Task SendAsync(string email, CancellationToken cancellationToken = default)
+        {
+            LastEmail = email;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FakeUserRoleService : IUserRoleService

@@ -32,6 +32,9 @@ internal sealed class IdentityService(UserManager<ApplicationUser> userManager) 
         if (!resetAccessFailedCountResult.Succeeded)
             return null;
 
+        if (!user.EmailConfirmed)
+            throw new ForbiddenException("Email address must be confirmed before login.");
+
         if (string.IsNullOrWhiteSpace(user.Email)) return null;
 
         var roles = await userManager.GetRolesAsync(user);
@@ -170,4 +173,41 @@ internal sealed class IdentityService(UserManager<ApplicationUser> userManager) 
 
         return user.Id;
     }
+
+    public async Task<string?> GenerateEmailConfirmationTokenAsync(
+        string email,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var user = await userManager.FindByEmailAsync(email.Trim());
+        if (user is null || user.EmailConfirmed)
+            return null;
+
+        return await userManager.GenerateEmailConfirmationTokenAsync(user);
+    }
+
+    public async Task ConfirmEmailAsync(
+        string email,
+        string token,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var user = await userManager.FindByEmailAsync(email.Trim());
+        if (user is null)
+            throw CreateInvalidEmailConfirmationTokenException();
+
+        // Validate the token even for already-confirmed accounts. A valid confirmation token
+        // remains idempotent, while invalid requests do not become an email-enumeration oracle.
+        var result = await userManager.ConfirmEmailAsync(user, token);
+        if (!result.Succeeded)
+            throw CreateInvalidEmailConfirmationTokenException();
+    }
+
+    private static ValidationException CreateInvalidEmailConfirmationTokenException()
+        => new(new[]
+        {
+            new ValidationFailure("token", "The email confirmation token is invalid or expired.")
+        });
 }

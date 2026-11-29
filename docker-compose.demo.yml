@@ -60,6 +60,7 @@ services:
       SmtpEmail__FromName: "${SMTP_EMAIL_FROM_NAME:-ECommerce}"
       SmtpEmail__TimeoutSeconds: "15"
       PasswordResetEmail__FrontendUrl: "${PASSWORD_RESET_EMAIL_FRONTEND_URL:?Set PASSWORD_RESET_EMAIL_FRONTEND_URL in .env.demo}"
+      EmailConfirmationEmail__FrontendUrl: "${EMAIL_CONFIRMATION_FRONTEND_URL:?Set EMAIL_CONFIRMATION_FRONTEND_URL in .env.demo}"
       HttpsRedirection__Enabled: "false"
       AllowedHosts: "${DEMO_ALLOWED_HOSTS:?Set DEMO_ALLOWED_HOSTS in .env.demo}"
       ForwardedHeaders__KnownProxies__0: "${DEMO_DOCKER_GATEWAY:-172.30.0.1}"

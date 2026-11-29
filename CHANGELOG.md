@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- New customer email confirmation with a dedicated 24-hour Identity token provider, confirmation/resend endpoints, and verified-email login enforcement.
+- A data migration that preserves access for accounts existing before email confirmation became mandatory.
+
+### Security
+
+- Prevent unconfirmed customers from obtaining access and refresh tokens; return a generic response from the resend endpoint to avoid account enumeration.
+- Require TLS-enabled SMTP and an HTTPS confirmation landing page for normal Production API startup.
+
 ## [1.0.0] - 2026-11-29
 
 ### Added

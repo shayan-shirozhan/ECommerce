@@ -17,7 +17,7 @@ Password123!
 | Seller | `seller2@test.com` | Second seller account for multi-seller orders |
 | Customer | `customer@test.com` | Customer checkout and order history |
 
-These accounts are for local Development use only. Do not use these credentials in shared, staging, or production environments.
+These accounts are for local Development use only. They are seeded with `EmailConfirmed=true` so the existing local walkthrough can authenticate immediately. Accounts created later through `POST /api/auth/register` are unconfirmed and must complete the email confirmation flow before login. Do not use these credentials in shared, staging, or production environments.
 
 ## Catalog
 

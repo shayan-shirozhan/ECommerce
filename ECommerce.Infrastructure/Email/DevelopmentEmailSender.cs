@@ -9,7 +9,7 @@ internal sealed class DevelopmentEmailSender(ILogger<DevelopmentEmailSender> log
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // The reset URL contains a single-use token. This implementation is registered only in Development.
+        // The email body can contain a confirmation or password-reset token. This implementation is registered only in Development.
         logger.LogInformation(
             "Development email. To: {Recipient}; Subject: {Subject}; Body: {Body}",
             message.To,

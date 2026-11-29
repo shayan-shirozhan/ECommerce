@@ -1,7 +1,9 @@
-﻿using ECommerce.API.Contracts.Authentication;
+using ECommerce.API.Contracts.Authentication;
 using ECommerce.API.RateLimiting;
 using ECommerce.Application.Exceptions;
 using ECommerce.Application.Features.Authentication.ForgotPassword;
+using ECommerce.Application.Features.Authentication.ConfirmEmail;
+using ECommerce.Application.Features.Authentication.ResendEmailConfirmation;
 using ECommerce.Application.Features.Authentication.Login;
 using ECommerce.Application.Features.Authentication.Logout;
 using ECommerce.Application.Features.Authentication.ResetPassword;
@@ -77,6 +79,30 @@ public class AuthController(ISender sender, IWebHostEnvironment environment) : C
 
         DeleteRefreshTokenCookie();
         return NoContent();
+    }
+
+    [HttpPost("confirm-email")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ConfirmEmail(
+        [FromBody] ConfirmEmailRequest request,
+        CancellationToken cancellationToken)
+    {
+        await sender.Send(new ConfirmEmailCommand(request.Email, request.Token), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("resend-confirmation")]
+    [ProducesResponseType(typeof(ResendEmailConfirmationResponse), StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResendConfirmation(
+        [FromBody] ResendEmailConfirmationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var response = await sender.Send(
+            new ResendEmailConfirmationCommand(request.Email),
+            cancellationToken);
+        return Accepted(response);
     }
 
     [HttpPost("forgot-password")]

@@ -15,7 +15,7 @@ A multi-vendor marketplace backend built with **.NET 10**, **ASP.NET Core**, and
 - Optimistic concurrency for sensitive state transitions.
 - ZarinPal payment initiation, callback verification, background reconciliation, and administrative manual resolution.
 - PostgreSQL persistence with EF Core migrations.
-- Password-reset email delivery through MailKit SMTP, with Mailpit capture in the local Docker Compose stack.
+- Email confirmation for new customer registrations and password-reset delivery through MailKit SMTP, with Mailpit capture in the local Docker Compose stack.
 - NUnit tests, including PostgreSQL integration tests with Testcontainers and API end-to-end tests with `WebApplicationFactory`.
 - Development-only marketplace seed data for a quick local demonstration.
 - An isolated public Demo environment with deterministic mock payments, configuration-provisioned seed accounts, TLS SMTP, and a dedicated Docker Compose deployment profile.
@@ -323,6 +323,7 @@ The refresh cookie uses `SameSite=Strict`. A browser frontend should therefore b
 ## Configuration and deployment notes
 
 - Required configuration includes `ConnectionStrings:ECommerceDb` and JWT settings (`Jwt:SecretKey`, `Jwt:Issuer`, and `Jwt:Audience`). Environment variables can use double underscores, for example `Jwt__SecretKey`.
+- New customer registrations require email confirmation. Production API startup requires TLS-enabled SMTP and an HTTPS `EmailConfirmationEmail:FrontendUrl`; the one-time `--bootstrap-admin` command is exempt. Demo configures this URL through `EMAIL_CONFIRMATION_FRONTEND_URL` in `.env.demo`.
 - JWT signing secrets must be at least 32 bytes. Store real credentials in a secret manager or deployment environment, never in source control.
 - EF Core migrations are applied automatically only in Development. Apply migrations as an explicit deployment step in non-development environments before starting the API.
 - Scalar and generated OpenAPI are enabled automatically only in Development. In the isolated Demo environment, they are opt-in through `DemoApiDocumentation__Enabled=true`; the setting is rejected outside Demo. Do not enable the Development environment on a public deployment.

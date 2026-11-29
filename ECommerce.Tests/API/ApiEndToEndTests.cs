@@ -9,6 +9,7 @@ using ECommerce.Application.Features.Addresses.CreateAddress;
 using ECommerce.Application.Features.Addresses.GetMyAddresses;
 using ECommerce.Application.Features.Catalog.ProductImages.GetProductImageById;
 using ECommerce.Application.Features.Authentication.ForgotPassword;
+using ECommerce.Application.Features.Authentication.ResendEmailConfirmation;
 using ECommerce.Application.Features.Orders.CreateOrderFromCart;
 using ECommerce.Application.Features.Orders.GetMyOrderById;
 using ECommerce.Application.Features.Payments.InitiatePayment;
@@ -227,6 +228,88 @@ public sealed class ApiEndToEndTests : PostgresTestBase
             content: null);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [Test]
+    public async Task New_registration_requires_email_confirmation_and_resend_does_not_disclose_account_existence()
+    {
+        var email = NewEmail("email-confirmation");
+        await RegisterWithoutConfirmingAsync(email);
+
+        var initialMessage = _emailSender.Messages.Single();
+        Assert.That(initialMessage.To, Is.EqualTo(email));
+        Assert.That(initialMessage.Subject, Is.EqualTo("Confirm your ECommerce email address"));
+        var initialToken = ReadTokenFromEmail(initialMessage);
+
+        using (var loginRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        {
+            Content = JsonContent.Create(new { email, password = CustomerPassword })
+        })
+        {
+            loginRequest.Headers.TryAddWithoutValidation("Origin", TestOrigin);
+            using var loginResponse = await _client.SendAsync(loginRequest);
+            Assert.That(loginResponse.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(loginResponse.Headers.Contains("Set-Cookie"), Is.False);
+        }
+
+        var unknownEmail = NewEmail("unknown-confirmation");
+        using var unknownResendResponse = await SendJsonAsync(
+            HttpMethod.Post,
+            "/api/auth/resend-confirmation",
+            accessToken: null,
+            body: new { email = unknownEmail });
+        Assert.That(unknownResendResponse.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+        var unknownResponse = await unknownResendResponse.Content.ReadFromJsonAsync<ResendEmailConfirmationResponse>();
+        Assert.That(unknownResponse, Is.Not.Null);
+        Assert.That(_emailSender.Messages, Has.Count.EqualTo(1));
+
+        using var resendResponse = await SendJsonAsync(
+            HttpMethod.Post,
+            "/api/auth/resend-confirmation",
+            accessToken: null,
+            body: new { email });
+        Assert.That(resendResponse.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+        var resendResult = await resendResponse.Content.ReadFromJsonAsync<ResendEmailConfirmationResponse>();
+        Assert.That(resendResult, Is.Not.Null);
+        Assert.That(resendResult!.Message, Is.EqualTo(unknownResponse!.Message));
+        Assert.That(_emailSender.Messages, Has.Count.EqualTo(2));
+
+        var resentToken = ReadTokenFromEmail(_emailSender.Messages.Last());
+        using var confirmResponse = await SendJsonAsync(
+            HttpMethod.Post,
+            "/api/auth/confirm-email",
+            accessToken: null,
+            body: new { email, token = resentToken });
+        Assert.That(confirmResponse.StatusCode, Is.EqualTo(HttpStatusCode.NoContent),
+            await confirmResponse.Content.ReadAsStringAsync());
+
+        using var repeatedConfirmResponse = await SendJsonAsync(
+            HttpMethod.Post,
+            "/api/auth/confirm-email",
+            accessToken: null,
+            body: new { email, token = resentToken });
+        Assert.That(repeatedConfirmResponse.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+
+        var confirmedSession = await LoginAsync(email, CustomerPassword);
+        Assert.That(confirmedSession.AccessToken, Is.Not.Empty);
+
+        var messageCount = _emailSender.Messages.Count;
+        using var confirmedResendResponse = await SendJsonAsync(
+            HttpMethod.Post,
+            "/api/auth/resend-confirmation",
+            accessToken: null,
+            body: new { email });
+        Assert.That(confirmedResendResponse.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+        var confirmedResponse = await confirmedResendResponse.Content.ReadFromJsonAsync<ResendEmailConfirmationResponse>();
+        Assert.That(confirmedResponse!.Message, Is.EqualTo(unknownResponse.Message));
+        Assert.That(_emailSender.Messages, Has.Count.EqualTo(messageCount));
+
+        using var invalidConfirmationResponse = await SendJsonAsync(
+            HttpMethod.Post,
+            "/api/auth/confirm-email",
+            accessToken: null,
+            body: new { email = unknownEmail, token = initialToken });
+        Assert.That(invalidConfirmationResponse.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
     [Test]
@@ -636,6 +719,7 @@ public sealed class ApiEndToEndTests : PostgresTestBase
         SetBootstrapEnvironmentVariable("RateLimiting__Auth__PermitLimit", "10000");
         SetBootstrapEnvironmentVariable("RateLimiting__Auth__WindowSeconds", "60");
         SetBootstrapEnvironmentVariable("PasswordResetEmail__FrontendUrl", "https://frontend.test/reset-password");
+        SetBootstrapEnvironmentVariable("EmailConfirmationEmail__FrontendUrl", "https://frontend.test/confirm-email");
         SetBootstrapEnvironmentVariable("PasswordResetEmail__TokenLifespanMinutes", "30");
         SetBootstrapEnvironmentVariable("OrderExpiration__PaymentWindowMinutes", "30");
         SetBootstrapEnvironmentVariable("OrderExpiration__ScanIntervalSeconds", "60");
@@ -1171,6 +1255,24 @@ public sealed class ApiEndToEndTests : PostgresTestBase
 
     private async Task RegisterAsync(string email)
     {
+        await RegisterWithoutConfirmingAsync(email);
+        var message = _emailSender.Messages.Single(candidate => candidate.To == email);
+        var token = ReadTokenFromEmail(message);
+
+        using var confirmResponse = await SendJsonAsync(
+            HttpMethod.Post,
+            "/api/auth/confirm-email",
+            accessToken: null,
+            body: new { email, token });
+        Assert.That(confirmResponse.StatusCode, Is.EqualTo(HttpStatusCode.NoContent),
+            await confirmResponse.Content.ReadAsStringAsync());
+
+        // Existing tests focus on post-confirmation commerce flows. Dedicated tests assert the email itself.
+        _emailSender.Clear();
+    }
+
+    private async Task RegisterWithoutConfirmingAsync(string email)
+    {
         using var response = await _client.PostAsJsonAsync(
             "/api/auth/register",
             new
@@ -1183,6 +1285,16 @@ public sealed class ApiEndToEndTests : PostgresTestBase
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created),
             await response.Content.ReadAsStringAsync());
+    }
+
+    private static string ReadTokenFromEmail(EmailMessage message)
+    {
+        var confirmationLink = message.Body
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+            .Last();
+        var query = QueryHelpers.ParseQuery(new Uri(confirmationLink).Query);
+        Assert.That(query["token"].ToString(), Is.Not.Empty);
+        return query["token"].ToString();
     }
 
     private async Task<AuthSession> LoginAsync(string email, string password)

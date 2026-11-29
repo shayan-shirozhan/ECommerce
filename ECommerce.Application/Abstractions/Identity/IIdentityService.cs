@@ -1,4 +1,4 @@
-﻿namespace ECommerce.Application.Abstractions.Identity;
+namespace ECommerce.Application.Abstractions.Identity;
 
 public interface IIdentityService
 {
@@ -32,5 +32,14 @@ public interface IIdentityService
         string email,
         string token,
         string newPassword,
+        CancellationToken cancellationToken = default);
+
+    Task<string?> GenerateEmailConfirmationTokenAsync(
+        string email,
+        CancellationToken cancellationToken = default);
+
+    Task ConfirmEmailAsync(
+        string email,
+        string token,
         CancellationToken cancellationToken = default);
 }
