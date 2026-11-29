@@ -3,7 +3,7 @@
 
 A multi-vendor marketplace backend built with **.NET 10**, **ASP.NET Core**, and **PostgreSQL**. The project is designed as a portfolio-quality backend: it demonstrates the core customer purchase journey, seller-specific order fulfillment, payment verification and reconciliation, and role-protected administration APIs.
 
-> **Project status:** MVP backend in active development. The repository contains the API and its automated tests; a production frontend is not included.
+> **Project status:** The core backend MVP scope is implemented and the repository is in final release preparation. The repository contains the API and its automated tests; a production frontend is not included.
 
 ## What this project demonstrates
 
@@ -205,7 +205,11 @@ The `.http` collection uses placeholders for tokens and IDs because they are gen
 
 ### Scalar API reference
 
-The Scalar screenshot must come from the running API rather than a static mockup. Start the local stack, open <http://localhost:8080/scalar/v1>, and save a clean screenshot as `docs/images/scalar-api-reference.png`. The capture checklist and recommended viewport are in [the image guide](docs/images/README.md). Do not include tokens, cookies, passwords, or other secrets in screenshots.
+The screenshot below is a capture of the Scalar UI served by the running API, not a static mockup.
+
+![Scalar API reference served by ECommerce.API](docs/images/scalar-api-reference.png)
+
+To refresh the screenshot after a significant API documentation change, start the local stack, open <http://localhost:8080/scalar/v1>, and replace `docs/images/scalar-api-reference.png` with a clean capture. The capture checklist and recommended viewport are in [the image guide](docs/images/README.md). Do not include tokens, cookies, passwords, or other secrets in screenshots.
 
 ### Multi-vendor purchase flow
 
