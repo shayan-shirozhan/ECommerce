@@ -67,6 +67,7 @@ services:
       - "${DEMO_API_BIND_ADDRESS:-127.0.0.1}:${DEMO_API_PORT:-8081}:8080"
     volumes:
       - demo_data_protection_keys:/home/app/.aspnet/DataProtection-Keys
+      - demo_product_images_data:/app/App_Data/product-images
     depends_on:
       postgres:
         condition: service_healthy
@@ -85,6 +86,7 @@ services:
 volumes:
   demo_postgres_data:
   demo_data_protection_keys:
+  demo_product_images_data:
 
 networks:
   demo_backend:

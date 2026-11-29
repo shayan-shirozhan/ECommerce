@@ -1,4 +1,5 @@
 using ECommerce.Application;
+using ECommerce.Application.Abstractions.Storage;
 using ECommerce.Application.Exceptions;
 using ECommerce.Application.Features.Catalog.ProductImages.DeleteProductImage;
 using ECommerce.Domain.Entities;
@@ -96,6 +97,7 @@ public sealed class DeleteProductImageCommandHandlerTests : PostgresTestBase
         services.AddLogging();
         services.AddApplication();
         services.AddInfrastructure(configuration);
+        services.AddSingleton<IFileStorage>(new NoOpFileStorage());
 
         return services.BuildServiceProvider();
     }
@@ -107,6 +109,15 @@ public sealed class DeleteProductImageCommandHandlerTests : PostgresTestBase
         using var scope = provider.CreateScope();
         var sender = scope.ServiceProvider.GetRequiredService<ISender>();
         await sender.Send(command);
+    }
+
+    private sealed class NoOpFileStorage : IFileStorage
+    {
+        public Task<string> SaveProductImageAsync(Stream content, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task DeleteProductImageAsync(string url, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
     }
 
     private sealed record SeededProductImages(

@@ -2,7 +2,7 @@
 
 ## Status
 
-The isolated Demo boundary, authenticated deterministic mock payment routes, configuration-backed Demo account/catalog seed, opt-in OpenAPI/Scalar, SMTP-backed password-reset email delivery, periodic visitor-data reset, and shared per-IP write rate limiting are implemented. A dedicated Docker Compose deployment profile provisions an isolated PostgreSQL database, persistent database and Data Protection volumes, TLS SMTP configuration, and a loopback-bound API behind a trusted host reverse proxy.
+The isolated Demo boundary, authenticated deterministic mock payment routes, configuration-backed Demo account/catalog seed, opt-in OpenAPI/Scalar, SMTP-backed password-reset email delivery, periodic visitor-data reset, and shared per-IP write rate limiting are implemented. A dedicated Docker Compose deployment profile provisions an isolated PostgreSQL database, persistent database, Data Protection, and product-image volumes, TLS SMTP configuration, and a loopback-bound API behind a trusted host reverse proxy.
 
 ## Isolation rules
 

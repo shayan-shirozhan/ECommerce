@@ -38,6 +38,9 @@ Thumbs.db
 !.env.example
 appsettings.Local.json
 
+# Runtime file uploads
+**/App_Data/
+
 # Generated files
 *.generated.cs
 

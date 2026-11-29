@@ -3,11 +3,13 @@ using System.Text;
 using ECommerce.Application.Abstractions.Email;
 using ECommerce.Application.Abstractions.Identity;
 using ECommerce.Application.Abstractions.Payments;
+using ECommerce.Application.Abstractions.Storage;
 using ECommerce.Application.Options;
 using ECommerce.Infrastructure.Email;
 using ECommerce.Application.Abstractions.Persistence;
 using ECommerce.Infrastructure.Identity;
 using ECommerce.Infrastructure.Payments;
+using ECommerce.Infrastructure.Storage;
 using ECommerce.Infrastructure.Persistence;
 using ECommerce.Infrastructure.Persistence.Repositories;
 using Microsoft.Extensions.Options;
@@ -82,6 +84,13 @@ public static class DependencyInjection
             throw new InvalidOperationException(
                 "PasswordResetEmail:FrontendUrl must be an absolute HTTPS URL outside Development (HTTP is allowed only in Development), without user information, a query, or a fragment.");
         }
+
+        services.AddOptions<LocalFileStorageOptions>()
+            .Bind(configuration.GetSection(LocalFileStorageOptions.SectionName))
+            .Validate(LocalFileStorageOptions.IsValid,
+                "FileStorage RootPath and RequestPath must be valid. RequestPath must be an absolute application path without query, fragment, or traversal segments.")
+            .ValidateOnStart();
+        services.AddSingleton<IFileStorage, LocalFileStorage>();
 
         var connectionString = configuration.GetConnectionString(connectionStringName);
         if (string.IsNullOrWhiteSpace(connectionString))

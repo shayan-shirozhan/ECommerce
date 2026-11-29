@@ -295,7 +295,7 @@ The API is organized around customer, seller, and administrator workflows. The t
 |---|---|---|
 | Authentication | Login, refresh-token rotation, logout, password change, forgot/reset password | Public or authenticated, depending on operation |
 | Current user | Read and update the authenticated profile via `GET /api/users/me` and `PUT /api/users/me` | Authenticated user |
-| Catalog | `GET /api/brands`, `GET /api/categories`, `GET /api/products`; product browsing, filtering, and variant management | Public reads; protected management operations |
+| Catalog | `GET /api/brands`, `GET /api/categories`, `GET /api/products`; product browsing, filtering, variant management, and `POST /api/product-images/upload` | Public reads; protected management operations |
 | Cart and wishlist | `GET /api/cart`, `POST /api/cart/items`, update/remove cart items, and manage saved products | Authenticated user (customer workflow) |
 | Addresses | Create, list, update, delete, and select a default shipping address | Authenticated user |
 | Customer orders | `POST /api/orders/from-cart`, list and inspect the customer's orders, and cancel eligible orders | Authenticated user (customer workflow) |
@@ -362,6 +362,7 @@ To activate the badge, enable the public repository in [Codecov](https://codecov
 - [Admin order management](docs/admin-order-management.md) — admin order listing, details, filters, and payment operations.
 - [API integration testing](docs/api-integration-testing.md) — `WebApplicationFactory`, Testcontainers, and end-to-end test setup.
 - [Production readiness](docs/production-readiness.md) — configuration and deployment considerations.
+- [Product image storage](docs/product-image-storage.md) — multipart upload, validation, local storage, Docker persistence, and deletion behavior.
 
 ## Changelog, releases, and dependency updates
 

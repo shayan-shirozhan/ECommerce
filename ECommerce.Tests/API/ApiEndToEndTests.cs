@@ -7,6 +7,7 @@ using ECommerce.Application.Abstractions.Email;
 using ECommerce.Application.Abstractions.Payments;
 using ECommerce.Application.Features.Addresses.CreateAddress;
 using ECommerce.Application.Features.Addresses.GetMyAddresses;
+using ECommerce.Application.Features.Catalog.ProductImages.GetProductImageById;
 using ECommerce.Application.Features.Authentication.ForgotPassword;
 using ECommerce.Application.Features.Orders.CreateOrderFromCart;
 using ECommerce.Application.Features.Orders.GetMyOrderById;
@@ -141,6 +142,81 @@ public sealed class ApiEndToEndTests : PostgresTestBase
     {
         _paymentGateway.Reset();
         _emailSender.Clear();
+    }
+
+    [Test]
+    public async Task Admin_should_upload_and_serve_a_product_image_then_delete_the_file()
+    {
+        var imageBytes = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/dYkAAAAASUVORK5CYII=");
+
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent(_productId.ToString()), "ProductId");
+        form.Add(new StringContent("API uploaded image"), "AltText");
+        form.Add(new StringContent("0"), "SortOrder");
+        form.Add(new StringContent("true"), "IsPrimary");
+
+        var fileContent = new ByteArrayContent(imageBytes);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(fileContent, "File", "client-file-name.png");
+
+        using var uploadRequest = CreateRequest(
+            HttpMethod.Post,
+            "/api/product-images/upload",
+            _adminAccessToken);
+        uploadRequest.Content = form;
+
+        using var uploadResponse = await _client.SendAsync(uploadRequest);
+        Assert.That(
+            uploadResponse.StatusCode,
+            Is.EqualTo(HttpStatusCode.Created),
+            await uploadResponse.Content.ReadAsStringAsync());
+
+        var imageId = await ReadIdAsync(uploadResponse);
+        using var metadataResponse = await _client.GetAsync($"/api/product-images/{imageId}");
+        Assert.That(metadataResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var image = await metadataResponse.Content.ReadFromJsonAsync<ProductImageDto>();
+        Assert.That(image, Is.Not.Null);
+        Assert.That(image!.Url, Does.StartWith("/uploads/product-images/"));
+
+        using var fileResponse = await _client.GetAsync(image.Url);
+        Assert.That(fileResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(fileResponse.Content.Headers.ContentType?.MediaType, Is.EqualTo("image/png"));
+        Assert.That(await fileResponse.Content.ReadAsByteArrayAsync(), Is.EqualTo(imageBytes));
+
+        using var deleteRequest = CreateRequest(
+            HttpMethod.Delete,
+            $"/api/product-images/{imageId}",
+            _adminAccessToken);
+        using var deleteResponse = await _client.SendAsync(deleteRequest);
+        Assert.That(deleteResponse.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+
+        using var missingFileResponse = await _client.GetAsync(image.Url);
+        Assert.That(missingFileResponse.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [Test]
+    public async Task Product_image_upload_should_reject_a_file_without_a_supported_image_signature()
+    {
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent(_productId.ToString()), "ProductId");
+        form.Add(new StringContent("0"), "SortOrder");
+
+        var fileContent = new ByteArrayContent("not an image"u8.ToArray());
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(fileContent, "File", "fake.png");
+
+        using var uploadRequest = CreateRequest(
+            HttpMethod.Post,
+            "/api/product-images/upload",
+            _adminAccessToken);
+        uploadRequest.Content = form;
+
+        using var response = await _client.SendAsync(uploadRequest);
+        Assert.That(
+            response.StatusCode,
+            Is.EqualTo(HttpStatusCode.BadRequest),
+            await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -525,7 +601,11 @@ public sealed class ApiEndToEndTests : PostgresTestBase
         {
             _client?.Dispose();
             if (_factory is not null)
+            {
                 await _factory.DisposeAsync();
+                if (Directory.Exists(_factory.ProductImageStorageRootPath))
+                    Directory.Delete(_factory.ProductImageStorageRootPath, recursive: true);
+            }
         }
         finally
         {

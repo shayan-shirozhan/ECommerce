@@ -29,6 +29,10 @@ public sealed class ECommerceApiFactory(
     IEmailSender emailSender) : WebApplicationFactory<Program>
 {
     internal const string TestJwtSigningKey = "ECommerce.Api.Integration.Tests.Signing.Key.2026!";
+    internal string ProductImageStorageRootPath { get; } = Path.Combine(
+        Path.GetTempPath(),
+        "ecommerce-api-tests",
+        Guid.NewGuid().ToString("N"));
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
@@ -49,6 +53,7 @@ public sealed class ECommerceApiFactory(
                 ["ZarinPal:TimeoutSeconds"] = "15",
                 ["Frontend:PaymentResultUrl"] = "https://frontend.test/payment-result",
                 ["HttpsRedirection:Enabled"] = "false",
+                ["FileStorage:RootPath"] = ProductImageStorageRootPath,
                 ["Cors:AllowedOrigins:0"] = "http://localhost",
                 ["Logging:LogLevel:Default"] = "Warning",
                 ["Logging:LogLevel:Microsoft.AspNetCore"] = "Warning"

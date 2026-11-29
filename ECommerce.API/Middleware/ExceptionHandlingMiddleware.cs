@@ -1,4 +1,4 @@
-﻿using ECommerce.Application.Exceptions;
+using ECommerce.Application.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 using ECommerce.Domain.Exceptions;
 using FluentValidation;
@@ -19,6 +19,15 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
                 context,
                 StatusCodes.Status400BadRequest,
                 "Validation failed.",
+                exception.Message,
+                context.RequestAborted);
+        }
+        catch (FileValidationException exception)
+        {
+            await WriteProblemDetailsAsync(
+                context,
+                StatusCodes.Status400BadRequest,
+                "Invalid file.",
                 exception.Message,
                 context.RequestAborted);
         }
