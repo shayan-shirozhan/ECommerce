@@ -361,22 +361,20 @@ To activate the badge, enable the public repository in [Codecov](https://codecov
 
 ## Changelog, releases, and dependency updates
 
-- [Changelog](CHANGELOG.md) records notable project changes using Keep a Changelog conventions.
-- [Proposed v1.0.0 release notes](docs/releases/v1.0.0.md) contain the draft notes and release scope for the first stable tag. Publish the tag only from a `main` commit whose required CI checks have passed.
+- [Changelog](CHANGELOG.md) records notable project changes using Keep a Changelog conventions; the initial stable baseline is documented under `1.0.0`.
+- [v1.0.0 release notes](docs/releases/v1.0.0.md) describe the first stable release and its supported scope.
 - Dependabot checks NuGet packages across the four project manifests, GitHub Actions, and Docker/Docker Compose definitions weekly. Dependency update pull requests run through the repository's existing CI quality gates before they are merged.
 
-### Publishing the first release
+### Publishing subsequent releases
 
-After the release candidate is approved and `main` is up to date, create an annotated tag from the verified commit:
+For each release, move the completed entries from `Unreleased` into a dated version section in `CHANGELOG.md`, update the corresponding release notes, and merge those changes to `main` only after the required CI checks pass. Then create an annotated tag from that verified `main` commit and publish a GitHub Release using the matching release notes:
 
 ```bash
 git switch main
 git pull --ff-only origin main
-git tag -a v1.0.0 -m "ECommerce v1.0.0"
-git push origin v1.0.0
+git tag -a vX.Y.Z -m "ECommerce vX.Y.Z"
+git push origin vX.Y.Z
 ```
-
-Then create a GitHub Release for `v1.0.0`, target the tagged commit, and use [`docs/releases/v1.0.0.md`](docs/releases/v1.0.0.md) as the release description. Do not create the tag from a feature branch or before the final CI run succeeds.
 
 ## Scope
 
