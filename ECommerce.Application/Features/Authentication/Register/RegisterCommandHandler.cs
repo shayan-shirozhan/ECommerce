@@ -1,12 +1,13 @@
+using ECommerce.Application.Abstractions.Email;
 using ECommerce.Application.Abstractions.Identity;
-using ECommerce.Application.Exceptions;
 using MediatR;
 
 namespace ECommerce.Application.Features.Authentication.Register;
 
 public sealed class RegisterCommandHandler(
     IIdentityService identityService,
-    IUserRoleService userRoleService)
+    IUserRoleService userRoleService,
+    IEmailConfirmationEmailService emailConfirmationEmailService)
     : IRequestHandler<RegisterCommand, RegisterResponseDto>
 {
     public async Task<RegisterResponseDto> Handle(
@@ -43,6 +44,8 @@ public sealed class RegisterCommandHandler(
 
             throw;
         }
+
+        await emailConfirmationEmailService.SendAsync(user.Email, cancellationToken);
 
         return new RegisterResponseDto(user.Id, user.Email);
     }

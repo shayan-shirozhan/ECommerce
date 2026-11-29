@@ -22,18 +22,20 @@ Product image uploads use `FileStorage__RootPath` (default `App_Data/product-ima
 
 HSTS is enabled outside Development with a one-year max age and is emitted on HTTPS responses. The API also adds `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and a restrictive `Permissions-Policy`. When TLS terminates at a reverse proxy, configure its IP under `ForwardedHeaders__KnownProxies__...`; forwarded headers are processed before HSTS and HTTPS redirection. Never trust arbitrary client-supplied forwarded headers.
 
-## Password-reset email delivery
+## Email confirmation and password-reset delivery
 
-The application can send password-reset messages through the shared MailKit SMTP sender. To enable it in Production, configure:
+Normal non-Development API startup requires the shared MailKit SMTP sender because new public registrations cannot log in until their email is confirmed. The one-time Production `--bootstrap-admin` operation is exempt. Configure:
 
 - `SmtpEmail__Enabled=true`
 - `SmtpEmail__Host` and `SmtpEmail__Port`
 - `SmtpEmail__Security=StartTls` or `SslOnConnect` (plaintext SMTP is rejected outside Development)
 - `SmtpEmail__FromAddress` and `SmtpEmail__FromName`
 - `PasswordResetEmail__FrontendUrl` – absolute HTTPS URL of the frontend reset-password page, without user information, query, or fragment
+- `EmailConfirmationEmail__FrontendUrl` – absolute HTTPS URL of the frontend confirmation landing page, without user information, query, or fragment
+- `EmailConfirmationEmail__TokenLifespanHours` – confirmation-token lifetime (default `24`, allowed range `1`–`72`)
 - `SmtpEmail__Username` and `SmtpEmail__Password` when the relay requires authentication; provide both or neither
 
-Keep SMTP credentials in the deployment secret store or process environment. The SMTP sender does not log reset links or email bodies. When `SmtpEmail__Enabled` is not true, the API retains `DisabledEmailSender`: password-reset requests keep their generic response, but no email is sent. The local Development Compose stack uses Mailpit; do not expose Mailpit as a production mail relay or public inbox.
+Keep SMTP credentials in the deployment secret store or process environment. The SMTP sender does not log confirmation/reset links or email bodies. Normal non-Development API startup fails when `SmtpEmail__Enabled` is not true; the explicit one-time `--bootstrap-admin` operation is exempt because it creates an already-confirmed account and does not send email. The local Development Compose stack uses Mailpit; do not expose Mailpit as a production mail relay or public inbox.
 
 When the API is behind a reverse proxy or load balancer, set `ForwardedHeaders__KnownProxies__0` (and subsequent indices) to the proxy IP addresses. The API enables `X-Forwarded-For` and `X-Forwarded-Proto` only for those trusted proxies. Do not trust arbitrary `X-Forwarded-For` values; both rate-limiting policies partition by the remote IP address observed by the application. The write quota is shared across the actions marked with `[WriteRateLimited]`; it includes Cart/order/payment operations, admin payment resolution, catalog administration (brands, categories, products, variants, and product images), seller-offer and seller-order mutations, Wishlist and address mutations, seller-request mutations, profile updates, and registration. Authentication endpoints and password changes retain their dedicated `auth` policy. Counters are in process memory, so use an edge/API-gateway limit as well when a deployment has multiple replicas.
 
@@ -104,3 +106,8 @@ Before an expired order with a pending ZarinPal payment that has an Authority re
 Manual review is resolved only through the Admin payment-resolution workflow documented in [admin-order-management.md](admin-order-management.md). An administrator can retry Verify after the existing two-minute lease expires, manually approve with a positive provider `refId`, or reject and cancel the order with stock restoration. A retry preserves the historical attempt count and timestamps; an indeterminate retry returns to `RequiresManualReview`. Approval confirms the order. Rejection, order cancellation, reserved-stock restoration, and the completed audit record run in one database transaction. Each accepted operation records the administrator, UTC creation/completion times, action, reason, provider reference when supplied, final statuses, and restoration totals. Manual approval requires external evidence and must not be used as a refund operation.
 
 The mock initiation/completion endpoints are mapped only in Development.
+
+
+### Email confirmation prerequisite
+
+Public registration requires email confirmation. Production API startup (except the explicit one-time `--bootstrap-admin` operation) requires `SmtpEmail:Enabled=true`, a valid SMTP configuration using TLS, and an HTTPS `EmailConfirmationEmail:FrontendUrl`. Configure the SMTP credentials and frontend URL through deployment secrets/environment variables. Existing accounts are marked confirmed by the `BackfillExistingEmailConfirmation` migration; new registrations remain blocked from login until confirmed.

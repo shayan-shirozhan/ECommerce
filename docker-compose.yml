@@ -34,10 +34,12 @@ services:
       SmtpEmail__Security: None
       SmtpEmail__FromAddress: no-reply@ecommerce.local
       SmtpEmail__FromName: ECommerce
+      EmailConfirmationEmail__FrontendUrl: http://localhost:5173/confirm-email
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
       - product_images_data:/app/App_Data/product-images
+      - data_protection_keys:/home/app/.aspnet/DataProtection-Keys
     depends_on:
       postgres:
         condition: service_healthy
@@ -54,3 +56,4 @@ services:
 volumes:
   postgres_data:
   product_images_data:
+  data_protection_keys:

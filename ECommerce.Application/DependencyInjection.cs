@@ -1,5 +1,7 @@
 using ECommerce.Application.Behaviors;
 using ECommerce.Application.Features.Payments.Shared;
+using ECommerce.Application.Abstractions.Email;
+using ECommerce.Application.Services;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,6 +19,7 @@ public static class DependencyInjection
 
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
         services.AddScoped<ZarinPalPaymentVerifier>();
+        services.AddScoped<IEmailConfirmationEmailService, EmailConfirmationEmailService>();
 
         return services;
     }

@@ -85,6 +85,30 @@ public static class DependencyInjection
                 "PasswordResetEmail:FrontendUrl must be an absolute HTTPS URL outside Development (HTTP is allowed only in Development), without user information, a query, or a fragment.");
         }
 
+        var confirmationOptions = configuration
+            .GetSection(EmailConfirmationEmailOptions.SectionName)
+            .Get<EmailConfirmationEmailOptions>() ?? new EmailConfirmationEmailOptions();
+        if (confirmationOptions.TokenLifespanHours is < 1 or > 72)
+            throw new InvalidOperationException("EmailConfirmationEmail:TokenLifespanHours must be between 1 and 72.");
+        if ((enableDevelopmentEmailSender || smtpEmailOptions.Enabled) &&
+            !IsValidPasswordResetFrontendUrl(confirmationOptions.FrontendUrl, allowHttp: enableDevelopmentEmailSender))
+        {
+            throw new InvalidOperationException(
+                "EmailConfirmationEmail:FrontendUrl must be an absolute HTTPS URL outside Development (HTTP is allowed only in Development), without user information, a query, or a fragment.");
+        }
+
+        services.AddOptions<EmailConfirmationEmailOptions>()
+            .Bind(configuration.GetSection(EmailConfirmationEmailOptions.SectionName))
+            .Validate(options => options.TokenLifespanHours is >= 1 and <= 72,
+                "EmailConfirmationEmail:TokenLifespanHours must be between 1 and 72.")
+            .ValidateOnStart();
+
+        services.Configure<EmailConfirmationTokenProviderOptions>(options =>
+        {
+            options.Name = "ECommerce.EmailConfirmationTokenProvider";
+            options.TokenLifespan = TimeSpan.FromHours(confirmationOptions.TokenLifespanHours);
+        });
+
         services.AddOptions<LocalFileStorageOptions>()
             .Bind(configuration.GetSection(LocalFileStorageOptions.SectionName))
             .Validate(LocalFileStorageOptions.IsValid,
@@ -109,10 +133,13 @@ public static class DependencyInjection
                 options.Lockout.AllowedForNewUsers = true;
                 options.Lockout.MaxFailedAccessAttempts = 5;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                options.Tokens.EmailConfirmationTokenProvider = EmailConfirmationTokenProviderOptions.ProviderName;
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<ECommerceDbContext>()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddTokenProvider<EmailConfirmationTokenProvider<ApplicationUser>>(
+                EmailConfirmationTokenProviderOptions.ProviderName);
 
         var dataProtectionApplicationName = configuration["DataProtection:ApplicationName"];
         var dataProtectionBuilder = services.AddDataProtection()

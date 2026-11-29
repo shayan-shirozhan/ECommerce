@@ -49,10 +49,77 @@ public sealed class IdentityRegistrationTests : PostgresTestBase
             Assert.That(persisted!.UserName, Is.EqualTo(email));
             Assert.That(persisted!.FirstName, Is.EqualTo("Test"));
             Assert.That(persisted!.LastName, Is.EqualTo("Customer"));
+            Assert.That(persisted!.EmailConfirmed, Is.False);
             Assert.That(roles, Does.Contain(ApplicationRoles.Customer));
         });
 
         Assert.That(await userManager.CheckPasswordAsync(persisted!, "Password123!"), Is.True);
+    }
+
+    [Test]
+    public async Task Email_confirmation_should_require_its_own_token_and_allow_login_only_after_confirmation()
+    {
+        using var provider = CreateIdentityServiceProvider();
+        using var scope = provider.CreateScope();
+        var identityService = scope.ServiceProvider.GetRequiredService<IIdentityService>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var email = $"email-confirm-{Guid.NewGuid():N}@test.com";
+
+        var created = await identityService.CreateUserAsync(
+            email,
+            "Password123!",
+            "Test",
+            "Confirm",
+            CancellationToken.None);
+
+        var blockedLogin = Assert.ThrowsAsync<ForbiddenException>(async () =>
+            await identityService.AuthenticateAsync(email, "Password123!", CancellationToken.None));
+        Assert.That(blockedLogin!.Message, Does.Contain("confirmed"));
+
+        var resetToken = await identityService.GeneratePasswordResetTokenAsync(email, CancellationToken.None);
+        Assert.ThrowsAsync<FluentValidation.ValidationException>(async () =>
+            await identityService.ConfirmEmailAsync(email, resetToken!, CancellationToken.None));
+
+        var confirmationToken = await identityService.GenerateEmailConfirmationTokenAsync(email, CancellationToken.None);
+        Assert.That(confirmationToken, Is.Not.Null.And.Not.Empty);
+        Assert.ThrowsAsync<FluentValidation.ValidationException>(async () =>
+            await identityService.ResetPasswordAsync(
+                email,
+                confirmationToken!,
+                "NewPassword123!",
+                CancellationToken.None));
+        await identityService.ConfirmEmailAsync(email, confirmationToken!, CancellationToken.None);
+
+        var persisted = await userManager.FindByIdAsync(created.Id.ToString());
+        var authenticated = await identityService.AuthenticateAsync(email, "Password123!", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(persisted!.EmailConfirmed, Is.True);
+            Assert.That(authenticated, Is.Not.Null);
+            Assert.That(authenticated!.Id, Is.EqualTo(created.Id));
+        });
+    }
+
+    [Test]
+    public async Task ConfirmEmail_should_reject_an_invalid_or_expired_token_without_confirming_the_user()
+    {
+        using var provider = CreateIdentityServiceProvider();
+        using var scope = provider.CreateScope();
+        var identityService = scope.ServiceProvider.GetRequiredService<IIdentityService>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var email = $"email-invalid-token-{Guid.NewGuid():N}@test.com";
+        var created = await identityService.CreateUserAsync(email, "Password123!", "Test", "User");
+
+        var exception = Assert.ThrowsAsync<FluentValidation.ValidationException>(async () =>
+            await identityService.ConfirmEmailAsync(email, "not-a-valid-token", CancellationToken.None));
+        var persisted = await userManager.FindByIdAsync(created.Id.ToString());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(exception!.Message, Does.Contain("invalid or expired"));
+            Assert.That(persisted!.EmailConfirmed, Is.False);
+        });
     }
 
     [Test]
@@ -202,6 +269,9 @@ public sealed class IdentityRegistrationTests : PostgresTestBase
                 "WrongPassword123!",
                 CancellationToken.None);
         }
+
+        var confirmationToken = await identityService.GenerateEmailConfirmationTokenAsync(email);
+        await identityService.ConfirmEmailAsync(email, confirmationToken!);
 
         var authenticated = await identityService.AuthenticateAsync(
             email,

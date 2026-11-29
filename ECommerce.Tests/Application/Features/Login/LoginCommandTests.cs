@@ -201,6 +201,17 @@ public sealed class LoginCommandTests
             string newPassword,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException("Password reset is not used by login tests.");
+
+        public Task<string?> GenerateEmailConfirmationTokenAsync(
+            string email,
+            CancellationToken cancellationToken = default)
+            => throw new NotSupportedException("Email confirmation is not used by login tests.");
+
+        public Task ConfirmEmailAsync(
+            string email,
+            string token,
+            CancellationToken cancellationToken = default)
+            => throw new NotSupportedException("Email confirmation is not used by login tests.");
     }
 
 

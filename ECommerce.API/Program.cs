@@ -66,7 +66,7 @@ builder.Services.AddInfrastructure(
     enableDevelopmentEmailSender: isDevelopment,
     enableDemoPaymentGateway: isDemo,
     connectionStringName: isDemo ? "DemoECommerceDb" : "ECommerceDb",
-    requireSmtpEmailSender: isDemo);
+    requireSmtpEmailSender: !isDevelopment && !runInitialAdminBootstrap);
 
 if (isDemo)
 {

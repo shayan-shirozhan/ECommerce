@@ -60,13 +60,25 @@ The `POST /api/auth/login`, `POST /api/auth/refresh`, and `POST /api/auth/logout
 
 Browser clients should send requests from an allowed frontend origin. Non-browser clients and `.http` requests must send an explicit `Origin` header. `SameSite=Strict` remains an additional defense; CORS alone is not treated as CSRF protection.
 
+## Email confirmation
+
+New customer registrations create an unconfirmed account and send a confirmation message through the configured `IEmailSender`. The message links to `EmailConfirmationEmail:FrontendUrl` and includes URL-encoded `email` and `token` query parameters. The frontend must read those values and call `POST /api/auth/confirm-email` with the email and token in a JSON body. The API confirms the email through ASP.NET Core Identity; the endpoint is idempotent for an account that is already confirmed.
+
+Email confirmation uses a dedicated ASP.NET Core Identity data-protection token provider with a separate purpose/name from password-reset tokens. Its lifetime is configured by `EmailConfirmationEmail:TokenLifespanHours` (default: 24; allowed range: 1–72 hours). Password-reset tokens continue to use the existing `PasswordResetEmail:TokenLifespanMinutes` setting (default: 30 minutes; allowed range: 5–120 minutes).
+
+`POST /api/auth/resend-confirmation` returns the same `202 Accepted` response for unknown, already-confirmed, and unconfirmed addresses. A message is sent only when the account exists and is not confirmed. Delivery failures do not remove the account or reveal its existence; the user can request another message. Registration and resend endpoints use the existing authentication/write rate-limit policies. Correct credentials for an unconfirmed account receive `403 Forbidden`; no access or refresh token is issued until confirmation.
+
+The email URL is a frontend landing page, not an API GET endpoint. This keeps account state changes on the explicit POST confirmation request and avoids link-prefetching email scanners confirming accounts as a side effect of GET. In Development, the `DevelopmentEmailSender` logs the email body and therefore the single-use confirmation token; treat these logs as sensitive. Docker Compose Development routes messages to Mailpit at `http://localhost:8025`. Demo and Production use SMTP and require an HTTPS `EmailConfirmationEmail:FrontendUrl`.
+
+A data migration marks all users that already exist at deployment time as confirmed, preserving access for current accounts. New users created after the migration remain unconfirmed until they complete the flow. Development and Demo seed users and the one-time production bootstrap administrator are explicitly created as confirmed.
+
 ## Password reset
 
 The password reset flow uses ASP.NET Core Identity's Data Protection token provider. Default token providers are registered explicitly, and password reset tokens expire after `PasswordResetEmail:TokenLifespanMinutes` (default: 30 minutes; allowed range: 5–120 minutes). A successful reset changes the Identity security stamp, so the same token cannot be reused. Password reset and revocation of all refresh-token sessions execute in one database transaction.
 
 `POST /api/auth/forgot-password` always returns the same `202 Accepted` response for valid email addresses, whether or not an account exists. This avoids disclosing registered email addresses. The endpoint is covered by the existing `auth` IP rate-limit policy.
 
-In Development, `DevelopmentEmailSender` logs the reset URL using `PasswordResetEmail:FrontendUrl` (default: `http://localhost:5173/reset-password`) when SMTP is not enabled. The link contains URL-encoded `email` and `token` query parameters. Treat Development logs as sensitive because they contain a single-use reset token. The Docker Compose Development stack explicitly enables SMTP to Mailpit instead, so captured messages are available at `http://localhost:8025` and are not delivered to real recipients.
+In Development, `DevelopmentEmailSender` logs the reset URL using `PasswordResetEmail:FrontendUrl` (default: `http://localhost:5173/reset-password`) when SMTP is not enabled. The link contains URL-encoded `email` and `token` query parameters. Treat Development logs as sensitive because they contain a single-use reset token. The Docker Compose Development stack explicitly enables SMTP to Mailpit instead, so captured messages are available at `http://localhost:8025` and are not delivered to real recipients. It also mounts a named Data Protection key volume so confirmation and password-reset tokens remain valid across API container restarts.
 
 `SmtpEmailSender` uses MailKit and is selected when `SmtpEmail:Enabled=true`. Configure the SMTP host, port, security mode, sender address/name, optional credentials, timeout, and `PasswordResetEmail:FrontendUrl` through environment variables or a secret manager. HTTP reset-page URLs are accepted only in Development; Demo and Production require HTTPS. `StartTls` and `SslOnConnect` are required outside Development; plaintext `None` is accepted only in Development; reserve it for the local Mailpit service and never use it with an external relay. Demo startup requires SMTP to be enabled and configured. Production can use the same SMTP sender; when SMTP is not enabled, `DisabledEmailSender` remains registered and never logs a reset link or sends email. The API keeps the generic response even if email delivery fails, to avoid email enumeration.
 
@@ -76,7 +88,9 @@ After a successful reset, existing access JWTs remain valid until their configur
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| POST | `/api/auth/register` | Create a customer account |
+| POST | `/api/auth/register` | Create an unconfirmed customer account and send confirmation instructions |
+| POST | `/api/auth/confirm-email` | Confirm an email using the Identity token delivered by email |
+| POST | `/api/auth/resend-confirmation` | Resend confirmation instructions without disclosing account existence |
 | POST | `/api/auth/forgot-password` | Request password reset instructions without revealing whether the email exists |
 | POST | `/api/auth/reset-password` | Reset a password using a valid email and single-use Identity token; revoke all refresh-token sessions |
 | POST | `/api/auth/login` | Authenticate, return an access token, and set the refresh cookie |
@@ -101,6 +115,17 @@ All authentication endpoints use the existing `auth` rate-limit policy.
 9. Call `PUT /api/users/me` with new `firstName` and `lastName` values, then call GET again and verify the names were updated. The email and seller status are not editable through this endpoint; email changes require a separate verification flow.
 10. Call `PUT /api/users/me/password` with the current password and a new password that satisfies the configured Identity password policy. The request returns `204 No Content`; an incorrect current password or a new password that fails the Identity policy returns `400 Bad Request`.
 11. After a successful password change, all active refresh-token sessions for that user are revoked in the same database transaction. Other devices must authenticate again. Existing access JWTs remain valid until their configured expiration because access-token revocation is not currently implemented.
+
+## Email confirmation local verification
+
+1. Register a new customer with `POST /api/auth/register`. The response is `201 Created`; in Docker Compose Development, inspect the message at `http://localhost:8025`.
+2. Attempt `POST /api/auth/login` with the correct password before confirming. The API returns `403 Forbidden` and does not issue an access token or refresh cookie.
+3. Read the `email` and `token` query parameters from the confirmation link. Submit them to `POST /api/auth/confirm-email` as JSON. The response is `204 No Content`.
+4. Log in again. The API now returns `200 OK` with an access token and an HttpOnly refresh-token cookie.
+5. Repeat the confirmation POST. It remains idempotent and returns `204 No Content`.
+6. Call `POST /api/auth/resend-confirmation` for an unknown address, a confirmed address, and an unconfirmed address. All receive the same generic `202 Accepted` body; only the unconfirmed existing address receives an email.
+7. Use a password-reset token as an email-confirmation token and vice versa. Both cross-purpose attempts must fail with `400 Bad Request`.
+8. Test malformed and expired confirmation tokens. They must fail with `400 Bad Request` without confirming the account.
 
 ## Password reset local verification
 

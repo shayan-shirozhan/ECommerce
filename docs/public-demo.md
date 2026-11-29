@@ -142,3 +142,8 @@ The authenticated Demo payment flow is:
 - `POST /api/demo/payments/{paymentId}/complete` completes that pending payment through `DemoPaymentGateway`.
 
 Both endpoints are mapped only when the Demo environment guard is enabled. Existing order ownership, payment ownership, order-state, payment-window, and payment-state checks remain in the application handlers. The Development-only `/api/payments/.../initiate-mock` and `/complete-mock` routes are not exposed in Demo.
+
+
+## Email confirmation
+
+The Demo API requires SMTP delivery for registration email confirmation and password reset. Configure `EMAIL_CONFIRMATION_FRONTEND_URL` in `.env.demo` as the HTTPS URL of the frontend confirmation landing page. The frontend must POST the `email` and `token` query values to `/api/auth/confirm-email`. New customer registrations cannot log in until the email is confirmed. Demo does not log confirmation or password-reset tokens; mail delivery is performed through the configured SMTP relay.
