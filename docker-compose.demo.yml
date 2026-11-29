@@ -2,7 +2,7 @@ name: ecommerce-public-demo
 
 services:
   postgres:
-    image: postgres:15-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ecommerce_demo
