@@ -3,7 +3,7 @@
 
 A multi-vendor marketplace backend built with **.NET 10**, **ASP.NET Core**, and **PostgreSQL**. The project is designed as a portfolio-quality backend: it demonstrates the core customer purchase journey, seller-specific order fulfillment, payment verification and reconciliation, and role-protected administration APIs.
 
-> **Project status:** The final `v1.0.0` backend release candidate includes the complete MVP scope, including product image uploads and customer email confirmation. This repository contains the API and automated tests; production frontend code is outside its scope.
+> **Project status:** The stable `v1.0.0` backend release contains the complete MVP scope, including product image uploads and customer email confirmation. This repository contains the API and automated tests; production frontend code is outside its scope.
 
 ## What this project demonstrates
 
