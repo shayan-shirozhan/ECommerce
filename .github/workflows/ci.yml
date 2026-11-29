@@ -184,6 +184,7 @@ jobs:
           SMTP_EMAIL_FROM_ADDRESS=no-reply@example.com
           SMTP_EMAIL_FROM_NAME=ECommerce
           PASSWORD_RESET_EMAIL_FRONTEND_URL=https://demo.example.com/reset-password
+          EMAIL_CONFIRMATION_FRONTEND_URL=https://demo.example.com/confirm-email
           EOF
           docker compose \
             --env-file "$RUNNER_TEMP/ecommerce-demo.env" \
