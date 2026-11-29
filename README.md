@@ -359,6 +359,25 @@ To activate the badge, enable the public repository in [Codecov](https://codecov
 - [API integration testing](docs/api-integration-testing.md) — `WebApplicationFactory`, Testcontainers, and end-to-end test setup.
 - [Production readiness](docs/production-readiness.md) — configuration and deployment considerations.
 
+## Changelog, releases, and dependency updates
+
+- [Changelog](CHANGELOG.md) records notable project changes using Keep a Changelog conventions.
+- [Proposed v1.0.0 release notes](docs/releases/v1.0.0.md) contain the draft notes and release scope for the first stable tag. Publish the tag only from a `main` commit whose required CI checks have passed.
+- Dependabot checks NuGet packages across the four project manifests, GitHub Actions, and Docker/Docker Compose definitions weekly. Dependency update pull requests run through the repository's existing CI quality gates before they are merged.
+
+### Publishing the first release
+
+After the release candidate is approved and `main` is up to date, create an annotated tag from the verified commit:
+
+```bash
+git switch main
+git pull --ff-only origin main
+git tag -a v1.0.0 -m "ECommerce v1.0.0"
+git push origin v1.0.0
+```
+
+Then create a GitHub Release for `v1.0.0`, target the tagged commit, and use [`docs/releases/v1.0.0.md`](docs/releases/v1.0.0.md) as the release description. Do not create the tag from a feature branch or before the final CI run succeeds.
+
 ## Scope
 
 This repository focuses on the marketplace MVP and its core purchase lifecycle. Coupons, product reviews/ratings, refunds, seller settlement/commission accounting, and notification delivery are intentionally outside the current MVP scope.
