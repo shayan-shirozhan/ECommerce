@@ -13,11 +13,15 @@ using ECommerce.Infrastructure;
 using ECommerce.Infrastructure.Identity;
 using ECommerce.Infrastructure.Persistence;
 using ECommerce.Infrastructure.Persistence.Seed;
+using ECommerce.Infrastructure.Storage;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 using Serilog;
@@ -256,6 +260,30 @@ if (app.Configuration.GetValue("HttpsRedirection:Enabled", true))
 
 app.UseRouting();
 app.UseCors("Frontend");
+
+var fileStorageOptions = app.Services.GetRequiredService<IOptions<LocalFileStorageOptions>>().Value;
+var productImageRootPath = LocalFileStorage.ResolveRootPath(
+    fileStorageOptions,
+    app.Environment.ContentRootPath);
+Directory.CreateDirectory(productImageRootPath);
+
+var productImageContentTypes = new FileExtensionContentTypeProvider();
+productImageContentTypes.Mappings.Clear();
+productImageContentTypes.Mappings[".jpg"] = "image/jpeg";
+productImageContentTypes.Mappings[".png"] = "image/png";
+productImageContentTypes.Mappings[".webp"] = "image/webp";
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(productImageRootPath),
+    RequestPath = new PathString(fileStorageOptions.RequestPath),
+    ContentTypeProvider = productImageContentTypes,
+    OnPrepareResponse = context =>
+    {
+        context.Context.Response.Headers["Cache-Control"] = "public,max-age=31536000,immutable";
+    }
+});
+
 app.UseRateLimiter();
 app.UseMiddleware<CookieRequestOriginMiddleware>();
 app.UseAuthentication();

@@ -18,8 +18,8 @@ WORKDIR /app
 COPY --from=build /app/publish .
 ENV ASPNETCORE_HTTP_PORTS=8080
 ENV HOME=/home/app
-RUN mkdir -p "$HOME/.aspnet/DataProtection-Keys" \
-    && chown -R "$APP_UID:$APP_UID" "$HOME/.aspnet"
+RUN mkdir -p "$HOME/.aspnet/DataProtection-Keys" /app/App_Data/product-images \
+    && chown -R "$APP_UID:$APP_UID" "$HOME/.aspnet" /app/App_Data
 EXPOSE 8080
 USER $APP_UID
 ENTRYPOINT ["dotnet", "ECommerce.API.dll"]

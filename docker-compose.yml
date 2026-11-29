@@ -36,6 +36,8 @@ services:
       SmtpEmail__FromName: ECommerce
     ports:
       - "127.0.0.1:8080:8080"
+    volumes:
+      - product_images_data:/app/App_Data/product-images
     depends_on:
       postgres:
         condition: service_healthy
@@ -51,3 +53,4 @@ services:
 
 volumes:
   postgres_data:
+  product_images_data:
