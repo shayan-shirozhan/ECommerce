@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-> This first tracked changelog describes the current marketplace MVP baseline proposed for `v1.0.0`. When the release is published, move these entries into `## [1.0.0] - YYYY-MM-DD` and start a fresh Unreleased section.
+## [1.0.0] - 2026-11-29
 
 ### Added
 
@@ -36,3 +36,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Documented local Development, public Demo, payment operations, production-readiness considerations, and the five-minute API demonstration workflow.
 
 [Unreleased]: https://github.com/shayan-shirozhan/ECommerce/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/shayan-shirozhan/ECommerce/releases/tag/v1.0.0
