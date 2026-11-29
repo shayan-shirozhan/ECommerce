@@ -1,5 +1,5 @@
 # ECommerce — Multi-Vendor Marketplace Backend
-[![CI](https://github.com/shayan-shirozhan/ECommerce/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/shayan-shirozhan/ECommerce/actions/workflows/ci.yml) [![Coverage](https://img.shields.io/badge/coverage-reported%20in%20CI%20summary-informational)](https://github.com/shayan-shirozhan/ECommerce/actions/workflows/ci.yml)
+[![CI](https://github.com/shayan-shirozhan/ECommerce/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/shayan-shirozhan/ECommerce/actions/workflows/ci.yml) [![Coverage](https://codecov.io/gh/shayan-shirozhan/ECommerce/branch/main/graph/badge.svg)](https://codecov.io/gh/shayan-shirozhan/ECommerce)
 
 A multi-vendor marketplace backend built with **.NET 10**, **ASP.NET Core**, and **PostgreSQL**. The project is designed as a portfolio-quality backend: it demonstrates the core customer purchase journey, seller-specific order fulfillment, payment verification and reconciliation, and role-protected administration APIs.
 
@@ -201,6 +201,20 @@ The `.http` collection uses placeholders for tokens and IDs because they are gen
 > return either success or failure. Always inspect the response
 > before proceeding; a failed payment is an expected demo outcome.
 
+## Screenshots
+
+### Scalar API reference
+
+The Scalar screenshot must come from the running API rather than a static mockup. Start the local stack, open <http://localhost:8080/scalar/v1>, and save a clean screenshot as `docs/images/scalar-api-reference.png`. The capture checklist and recommended viewport are in [the image guide](docs/images/README.md). Do not include tokens, cookies, passwords, or other secrets in screenshots.
+
+### Multi-vendor purchase flow
+
+The animation below summarizes the API-level customer journey: offers from two sellers are added to one cart, one marketplace order is created with stock reservation, and the Development mock-payment flow is completed.
+
+![Illustrative multi-vendor purchase flow](docs/images/purchase-flow.gif)
+
+The GIF is an explanatory animation, not a frontend recording. Its source is [`scripts/generate-purchase-flow-gif.py`](scripts/generate-purchase-flow-gif.py); the same image guide explains how to capture an actual end-to-end recording instead.
+
 ## Architecture and important workflows
 
 ### Multi-vendor order and inventory model
@@ -332,7 +346,9 @@ dotnet test ECommerce.slnx --configuration Release
 
 The integration and end-to-end tests use Testcontainers and require Docker to be available. The API end-to-end test setup and coverage are described in [API integration testing](docs/api-integration-testing.md).
 
-Pull requests and pushes to `main` run the GitHub Actions quality gates: Release build, NUnit tests, changed-file formatting verification, a line/branch coverage summary, Docker runtime health smoke tests, and public Demo Compose validation. The coverage badge links to the workflow because the exact line and branch percentages are published in each run summary rather than maintained as a static README value.
+Pull requests and pushes to `main` run the GitHub Actions quality gates: Release build, NUnit tests, changed-file formatting verification, a line/branch coverage summary, Codecov upload, Docker runtime health smoke tests, and public Demo Compose validation. CI keeps the raw test/coverage reports as a 14-day artifact and publishes the calculated line and branch percentages in the run summary. The README badge displays the actual line coverage reported to Codecov.
+
+To activate the badge, enable the public repository in [Codecov](https://codecov.io/gh/shayan-shirozhan/ECommerce). The workflow passes the optional `CODECOV_TOKEN` repository secret when configured. Codecov may accept tokenless uploads for public repositories, but protected-branch uploads can require a token depending on the repository's Codecov organization settings. Upload failures are non-blocking; the local Cobertura summary and CI artifact remain available.
 
 ## Documentation
 
