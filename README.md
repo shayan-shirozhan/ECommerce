@@ -3,7 +3,7 @@
 
 A multi-vendor marketplace backend built with **.NET 10**, **ASP.NET Core**, and **PostgreSQL**. The project is designed as a portfolio-quality backend: it demonstrates the core customer purchase journey, seller-specific order fulfillment, payment verification and reconciliation, and role-protected administration APIs.
 
-> **Project status:** The core backend MVP scope is implemented and the repository is in final release preparation. The repository contains the API and its automated tests; a production frontend is not included.
+> **Project status:** The final `v1.0.0` backend release candidate includes the complete MVP scope, including product image uploads and customer email confirmation. This repository contains the API and automated tests; production frontend code is outside its scope.
 
 ## What this project demonstrates
 
@@ -16,6 +16,7 @@ A multi-vendor marketplace backend built with **.NET 10**, **ASP.NET Core**, and
 - ZarinPal payment initiation, callback verification, background reconciliation, and administrative manual resolution.
 - PostgreSQL persistence with EF Core migrations.
 - Email confirmation for new customer registrations and password-reset delivery through MailKit SMTP, with Mailpit capture in the local Docker Compose stack.
+- Product image uploads for JPEG, PNG, and WebP files, with content-signature validation, a 5 MiB limit, local storage, and Docker volume persistence.
 - NUnit tests, including PostgreSQL integration tests with Testcontainers and API end-to-end tests with `WebApplicationFactory`.
 - Development-only marketplace seed data for a quick local demonstration.
 - An isolated public Demo environment with deterministic mock payments, configuration-provisioned seed accounts, TLS SMTP, and a dedicated Docker Compose deployment profile.
@@ -293,7 +294,7 @@ The API is organized around customer, seller, and administrator workflows. The t
 
 | API area | Main capabilities | Access |
 |---|---|---|
-| Authentication | Login, refresh-token rotation, logout, password change, forgot/reset password | Public or authenticated, depending on operation |
+| Authentication | Registration, `POST /api/auth/confirm-email`, `POST /api/auth/resend-confirmation`, login, refresh-token rotation, logout, password change, and forgot/reset password | Public or authenticated, depending on operation |
 | Current user | Read and update the authenticated profile via `GET /api/users/me` and `PUT /api/users/me` | Authenticated user |
 | Catalog | `GET /api/brands`, `GET /api/categories`, `GET /api/products`; product browsing, filtering, variant management, and `POST /api/product-images/upload` | Public reads; protected management operations |
 | Cart and wishlist | `GET /api/cart`, `POST /api/cart/items`, update/remove cart items, and manage saved products | Authenticated user (customer workflow) |
@@ -351,9 +352,9 @@ dotnet test ECommerce.slnx --configuration Release
 
 The integration and end-to-end tests use Testcontainers and require Docker to be available. The API end-to-end test setup and coverage are described in [API integration testing](docs/api-integration-testing.md).
 
-Pull requests and pushes to `main` run the GitHub Actions quality gates: Release build, NUnit tests, changed-file formatting verification, a line/branch coverage summary, Codecov upload, Docker runtime health smoke tests, and public Demo Compose validation. CI keeps the raw test/coverage reports as a 14-day artifact and publishes the calculated line and branch percentages in the run summary. The README badge displays the actual line coverage reported to Codecov.
+Pull requests and pushes to `main` run the GitHub Actions quality gates: Release build, NUnit tests, changed-file formatting verification, a line/branch coverage summary, Codecov upload, Docker runtime health smoke tests, and public Demo Compose validation. The successful CI run for `main` commit `5d8af3f` (2026-11-29) passed all 869 NUnit tests and reported 95.41% line coverage (26,128/27,383) and 71.09% branch coverage (1,483/2,086). CI publishes the calculated percentages in the run summary and retains raw test/coverage reports as a 14-day artifact.
 
-To activate the badge, enable the public repository in [Codecov](https://codecov.io/gh/shayan-shirozhan/ECommerce). The workflow passes the optional `CODECOV_TOKEN` repository secret when configured. Codecov may accept tokenless uploads for public repositories, but protected-branch uploads can require a token depending on the repository's Codecov organization settings. Upload failures are non-blocking; the local Cobertura summary and CI artifact remain available.
+The Codecov upload is optional and non-blocking. The latest `main` CI run did not complete a Codecov upload because a valid `CODECOV_TOKEN` repository Actions secret was not available. The GitHub Actions coverage summary and 14-day artifact remain available independently of Codecov; the badge may remain stale or empty until Codecov accepts an upload.
 
 ## Documentation
 
@@ -367,8 +368,9 @@ To activate the badge, enable the public repository in [Codecov](https://codecov
 
 ## Changelog, releases, and dependency updates
 
-- [Changelog](CHANGELOG.md) records notable project changes using Keep a Changelog conventions; the initial stable baseline is documented under `1.0.0`.
-- [v1.0.0 release notes](docs/releases/v1.0.0.md) describe the first stable release and its supported scope.
+- [Changelog](CHANGELOG.md) records the complete backend MVP in the `1.0.0` release entry, following Keep a Changelog conventions.
+
+- [v1.0.0 release notes](docs/releases/v1.0.0.md) describe the complete backend MVP scope, including product image uploads and customer email confirmation.
 - Dependabot checks NuGet packages across the four project manifests, GitHub Actions, and Docker/Docker Compose definitions weekly. Dependency update pull requests run through the repository's existing CI quality gates before they are merged.
 
 ### Publishing subsequent releases
