@@ -134,6 +134,16 @@ jobs:
               summary.write(f"| Cobertura reports | {len(reports)} |\n")
           PY
 
+      - name: Upload coverage to Codecov
+        if: always() && hashFiles('TestResults/ci/**/coverage.cobertura.xml') != ''
+        uses: codecov/codecov-action@v7.1.1
+        with:
+          directory: ./TestResults/ci
+          flags: unittests
+          name: ecommerce-api
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+
       - name: Upload test and coverage results
         if: always()
         uses: actions/upload-artifact@v7
