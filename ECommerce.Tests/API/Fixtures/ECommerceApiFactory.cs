@@ -47,6 +47,9 @@ public sealed class ECommerceApiFactory(
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:ECommerceDb"] = connectionString,
+                // AddInfrastructure reads Jwt:SecretKey while Program.cs is still configuring services.
+                // It must therefore be available in host configuration, not only ConfigureAppConfiguration.
+                ["Jwt:SecretKey"] = TestJwtSigningKey,
                 ["DevelopmentDatabaseReset:Enabled"] = enableDevelopmentDatabaseReset.ToString(),
                 ["DevelopmentDatabaseReset:Secret"] = developmentDatabaseResetSecret,
                 ["DevelopmentDatabaseReset:ExpectedDatabaseName"] =
