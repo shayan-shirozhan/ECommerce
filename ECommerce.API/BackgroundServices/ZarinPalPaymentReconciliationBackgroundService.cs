@@ -1,4 +1,5 @@
-﻿using ECommerce.Application.Abstractions.Payments;
+using ECommerce.API.Services;
+using ECommerce.Application.Abstractions.Payments;
 using ECommerce.Application.Abstractions.Persistence;
 using ECommerce.Application.Exceptions;
 using ECommerce.Application.Features.Payments.ReconcileZarinPalPayment;
@@ -16,6 +17,7 @@ namespace ECommerce.API.BackgroundServices;
 public sealed class ZarinPalPaymentReconciliationBackgroundService(
     IServiceScopeFactory scopeFactory,
     IOptions<OrderExpirationOptions> options,
+    IDatabaseOperationGate operationGate,
     ILogger<ZarinPalPaymentReconciliationBackgroundService> logger)
     : BackgroundService
 {
@@ -30,11 +32,11 @@ public sealed class ZarinPalPaymentReconciliationBackgroundService(
         {
             // Run once on startup so a deployment does not wait a full interval
             // before resuming payments that were already pending at process shutdown.
-            await ProcessDuePaymentsAsync(stoppingToken);
+            await ProcessDuePaymentsSafelyAsync(stoppingToken);
 
             using var timer = new PeriodicTimer(_scanInterval);
             while (await timer.WaitForNextTickAsync(stoppingToken))
-                await ProcessDuePaymentsAsync(stoppingToken);
+                await ProcessDuePaymentsSafelyAsync(stoppingToken);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -42,8 +44,28 @@ public sealed class ZarinPalPaymentReconciliationBackgroundService(
         }
     }
 
+    private async Task ProcessDuePaymentsSafelyAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ProcessDuePaymentsAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (DatabaseResetRecoveryRequiredException exception)
+        {
+            logger.LogWarning(
+                exception,
+                "ZarinPal reconciliation is paused until the Development database reset is recovered.");
+        }
+    }
+
     private async Task ProcessDuePaymentsAsync(CancellationToken cancellationToken)
     {
+        using var operationLease = await operationGate.EnterOperationAsync(cancellationToken);
+
         var retryCutoffUtc = DateTime.UtcNow.Subtract(PaymentGatewayRetryPolicy.RetryDelay);
         IReadOnlyList<PendingZarinPalPaymentData> candidates;
 

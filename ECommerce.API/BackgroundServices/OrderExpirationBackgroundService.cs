@@ -1,3 +1,4 @@
+using ECommerce.API.Services;
 using ECommerce.Application.Abstractions.Payments;
 using ECommerce.Application.Abstractions.Persistence;
 using ECommerce.Application.Exceptions;
@@ -11,6 +12,7 @@ namespace ECommerce.API.BackgroundServices;
 public sealed class OrderExpirationBackgroundService(
     IServiceScopeFactory scopeFactory,
     IOptions<OrderExpirationOptions> expirationOptions,
+    IDatabaseOperationGate operationGate,
     ILogger<OrderExpirationBackgroundService> logger)
     : BackgroundService
 {
@@ -53,6 +55,8 @@ public sealed class OrderExpirationBackgroundService(
 
     private async Task ProcessExpiredOrdersAsync(CancellationToken cancellationToken)
     {
+        using var operationLease = await operationGate.EnterOperationAsync(cancellationToken);
+
         var nowUtc = DateTime.UtcNow;
         var cutoffUtc = nowUtc.Subtract(_paymentWindow);
         var retryCutoffUtc = nowUtc.Subtract(PaymentGatewayRetryPolicy.RetryDelay);

@@ -1,4 +1,5 @@
-﻿using ECommerce.API.BackgroundServices;
+using ECommerce.API.BackgroundServices;
+using ECommerce.API.Services;
 using ECommerce.Application;
 using ECommerce.Application.Abstractions.Payments;
 using ECommerce.Application.Options;
@@ -29,6 +30,7 @@ public sealed class ZarinPalPaymentReconciliationBackgroundServiceTests : Postgr
         var service = new ZarinPalPaymentReconciliationBackgroundService(
             provider.GetRequiredService<IServiceScopeFactory>(),
             Options.Create(new OrderExpirationOptions { ReconciliationIntervalSeconds = 3600 }),
+            provider.GetRequiredService<IDatabaseOperationGate>(),
             provider.GetRequiredService<ILogger<ZarinPalPaymentReconciliationBackgroundService>>());
 
         await service.StartAsync(CancellationToken.None);
@@ -113,6 +115,7 @@ public sealed class ZarinPalPaymentReconciliationBackgroundServiceTests : Postgr
 
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<IDatabaseOperationGate, DatabaseOperationGate>();
         services.AddApplication();
         services.AddInfrastructure(configuration);
         services.AddSingleton<IPaymentGateway>(gateway);
