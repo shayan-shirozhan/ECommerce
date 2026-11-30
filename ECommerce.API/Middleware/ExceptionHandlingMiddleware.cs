@@ -1,3 +1,4 @@
+using ECommerce.API.Services;
 using ECommerce.Application.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 using ECommerce.Domain.Exceptions;
@@ -83,6 +84,15 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
                 context,
                 StatusCodes.Status409Conflict,
                 "Persistence conflict.",
+                exception.Message,
+                context.RequestAborted);
+        }
+        catch (DatabaseResetRecoveryRequiredException exception)
+        {
+            await WriteProblemDetailsAsync(
+                context,
+                StatusCodes.Status503ServiceUnavailable,
+                "Database reset recovery required.",
                 exception.Message,
                 context.RequestAborted);
         }

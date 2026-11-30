@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace ECommerce.Tests.API.Fixtures;
 
@@ -26,16 +27,41 @@ namespace ECommerce.Tests.API.Fixtures;
 public sealed class ECommerceApiFactory(
     string connectionString,
     IPaymentGateway paymentGateway,
-    IEmailSender emailSender) : WebApplicationFactory<Program>
+    IEmailSender emailSender,
+    bool enableDevelopmentDatabaseReset = false,
+    string? developmentDatabaseResetSecret = null,
+    string environment = "Development") : WebApplicationFactory<Program>
 {
     internal const string TestJwtSigningKey = "ECommerce.Api.Integration.Tests.Signing.Key.2026!";
     internal string ProductImageStorageRootPath { get; } = Path.Combine(
         Path.GetTempPath(),
         "ecommerce-api-tests",
         Guid.NewGuid().ToString("N"));
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        // Program.cs reads these values before WebApplicationBuilder.Build().
+        // WebApplicationFactory's ConfigureAppConfiguration overrides are only available
+        // after Build(), so provide startup-critical settings through host configuration.
+        builder.ConfigureHostConfiguration(configuration =>
+        {
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:ECommerceDb"] = connectionString,
+                ["DevelopmentDatabaseReset:Enabled"] = enableDevelopmentDatabaseReset.ToString(),
+                ["DevelopmentDatabaseReset:Secret"] = developmentDatabaseResetSecret,
+                ["DevelopmentDatabaseReset:ExpectedDatabaseName"] =
+                    new NpgsqlConnectionStringBuilder(connectionString).Database,
+                ["DevelopmentDatabaseReset:AdminDatabaseName"] = "postgres",
+                ["DevelopmentDatabaseReset:OperationTimeoutSeconds"] = "300"
+            });
+        });
+
+        return base.CreateHost(builder);
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Development");
+        builder.UseEnvironment(environment);
         builder.UseContentRoot(ResolveApiContentRoot());
 
         builder.ConfigureAppConfiguration((_, configuration) =>
@@ -53,6 +79,12 @@ public sealed class ECommerceApiFactory(
                 ["ZarinPal:TimeoutSeconds"] = "15",
                 ["Frontend:PaymentResultUrl"] = "https://frontend.test/payment-result",
                 ["HttpsRedirection:Enabled"] = "false",
+                ["DevelopmentDatabaseReset:Enabled"] = enableDevelopmentDatabaseReset.ToString(),
+                ["DevelopmentDatabaseReset:Secret"] = developmentDatabaseResetSecret,
+                ["DevelopmentDatabaseReset:ExpectedDatabaseName"] =
+                    new NpgsqlConnectionStringBuilder(connectionString).Database,
+                ["DevelopmentDatabaseReset:AdminDatabaseName"] = "postgres",
+                ["DevelopmentDatabaseReset:OperationTimeoutSeconds"] = "300",
                 ["FileStorage:RootPath"] = ProductImageStorageRootPath,
                 ["Cors:AllowedOrigins:0"] = "http://localhost",
                 ["Logging:LogLevel:Default"] = "Warning",

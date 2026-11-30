@@ -1,3 +1,4 @@
+using ECommerce.API.Services;
 using ECommerce.Infrastructure.Identity;
 using ECommerce.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +10,7 @@ public sealed class RefreshTokenCleanupBackgroundService(
     IServiceScopeFactory scopeFactory,
     IOptions<RefreshTokenOptions> options,
     TimeProvider timeProvider,
+    IDatabaseOperationGate operationGate,
     ILogger<RefreshTokenCleanupBackgroundService> logger)
     : BackgroundService
 {
@@ -35,6 +37,7 @@ public sealed class RefreshTokenCleanupBackgroundService(
     {
         try
         {
+            using var operationLease = await operationGate.EnterOperationAsync(cancellationToken);
             await using var scope = scopeFactory.CreateAsyncScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<ECommerceDbContext>();
             var retentionCutoffUtc = timeProvider.GetUtcNow().UtcDateTime

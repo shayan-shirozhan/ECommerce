@@ -1,4 +1,5 @@
 using ECommerce.API.BackgroundServices;
+using ECommerce.API.Services;
 using ECommerce.Infrastructure.Identity;
 using ECommerce.Infrastructure.Persistence;
 using ECommerce.Tests.Infrastructure.Fixtures;
@@ -75,6 +76,7 @@ public sealed class RefreshTokenCleanupBackgroundServiceTests : PostgresTestBase
 
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<IDatabaseOperationGate, DatabaseOperationGate>();
         services.AddDbContext<ECommerceDbContext>(options => options.UseNpgsql(ConnectionString));
         services.AddSingleton<TimeProvider>(timeProvider);
         await using var serviceProvider = services.BuildServiceProvider();
@@ -87,6 +89,7 @@ public sealed class RefreshTokenCleanupBackgroundServiceTests : PostgresTestBase
                 CleanupIntervalHours = 24
             }),
             timeProvider,
+            serviceProvider.GetRequiredService<IDatabaseOperationGate>(),
             serviceProvider.GetRequiredService<ILogger<RefreshTokenCleanupBackgroundService>>());
 
         await worker.StartAsync(CancellationToken.None);

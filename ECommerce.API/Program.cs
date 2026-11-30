@@ -6,6 +6,7 @@ using ECommerce.API.Middleware;
 using ECommerce.API.Options;
 using ECommerce.API.Payments;
 using ECommerce.API.RateLimiting;
+using ECommerce.API.Services;
 using ECommerce.Application;
 using ECommerce.Application.Features.Payments.CompleteMockPayment;
 using ECommerce.Application.Options;
@@ -23,6 +24,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using Scalar.AspNetCore;
 using Serilog;
 
@@ -39,6 +41,14 @@ var isDemoApiDocumentationEnabled = DemoApiDocumentationEnvironment.ValidateAndI
     builder.Environment.EnvironmentName,
     builder.Configuration);
 var zarinPalEnabled = builder.Configuration.GetValue<bool>("ZarinPal:Enabled");
+var developmentDatabaseResetEnabled = builder.Configuration.GetValue<bool>(
+    $"{DevelopmentDatabaseResetOptions.SectionName}:Enabled");
+
+if (developmentDatabaseResetEnabled && !isDevelopment)
+{
+    throw new InvalidOperationException(
+        "DevelopmentDatabaseReset:Enabled can only be enabled when ASPNETCORE_ENVIRONMENT=Development.");
+}
 
 if (builder.Environment.IsProduction())
     ProductionSecurityConfigurationValidator.Validate(builder.Configuration);
@@ -58,6 +68,46 @@ builder.Host.UseSerilog((context, services, loggerConfiguration) =>
         .Enrich.FromLogContext());
 
 builder.Services.AddControllers();
+if (isDevelopment && developmentDatabaseResetEnabled)
+    builder.Services.AddSingleton<IDatabaseOperationGate, DatabaseOperationGate>();
+else
+    builder.Services.AddSingleton<IDatabaseOperationGate, NoOpDatabaseOperationGate>();
+
+if (isDevelopment && developmentDatabaseResetEnabled)
+{
+    var resetOptions = builder.Configuration
+        .GetSection(DevelopmentDatabaseResetOptions.SectionName)
+        .Get<DevelopmentDatabaseResetOptions>() ?? new DevelopmentDatabaseResetOptions();
+
+    if (!resetOptions.HasValidConfiguration)
+    {
+        throw new InvalidOperationException(
+            "DevelopmentDatabaseReset requires a secret of at least 32 characters, an expected database name, " +
+            "a different admin database name, and an operation timeout between 30 and 900 seconds.");
+    }
+
+    var developmentConnectionString = builder.Configuration.GetConnectionString("ECommerceDb");
+    if (string.IsNullOrWhiteSpace(developmentConnectionString))
+        throw new InvalidOperationException("ConnectionStrings:ECommerceDb is required when Development database reset is enabled.");
+
+    var configuredDatabaseName = new NpgsqlConnectionStringBuilder(developmentConnectionString).Database;
+    if (!string.Equals(
+            configuredDatabaseName,
+            resetOptions.ExpectedDatabaseName,
+            StringComparison.Ordinal))
+    {
+        throw new InvalidOperationException(
+            "ConnectionStrings:ECommerceDb must target DevelopmentDatabaseReset:ExpectedDatabaseName.");
+    }
+
+    builder.Services.AddOptions<DevelopmentDatabaseResetOptions>()
+        .Bind(builder.Configuration.GetSection(DevelopmentDatabaseResetOptions.SectionName))
+        .Validate(options => options.HasValidConfiguration,
+            "DevelopmentDatabaseReset configuration is invalid.")
+        .ValidateOnStart();
+
+    builder.Services.AddSingleton<DevelopmentDatabaseResetService>();
+}
 builder.Services.AddOpenApi();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(
@@ -288,6 +338,8 @@ app.UseRateLimiter();
 app.UseMiddleware<CookieRequestOriginMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
+if (isDevelopment && developmentDatabaseResetEnabled)
+    app.UseMiddleware<DatabaseOperationGateMiddleware>();
 
 Func<HttpContext, HealthReport, Task> healthCheckResponseWriter = async (HttpContext context, HealthReport report) =>
 {
@@ -308,7 +360,9 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false,
     ResponseWriter = healthCheckResponseWriter
-}).AllowAnonymous();
+})
+    .AllowAnonymous()
+    .WithMetadata(new DatabaseOperationGateBypassMetadata());
 
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
@@ -317,6 +371,9 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 }).AllowAnonymous();
 
 app.MapControllers();
+
+if (isDevelopment && developmentDatabaseResetEnabled)
+    app.MapDevelopmentDatabaseResetEndpoint();
 
 // Public Demo has its own deterministic payment routes. These are never mapped in
 // Development, Production, or any other environment.

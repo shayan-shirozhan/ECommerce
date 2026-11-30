@@ -1212,6 +1212,7 @@ public sealed class ApiEndToEndTests : PostgresTestBase
         var expirationService = new OrderExpirationBackgroundService(
             _factory.Services.GetRequiredService<IServiceScopeFactory>(),
             _factory.Services.GetRequiredService<IOptions<ECommerce.Application.Options.OrderExpirationOptions>>(),
+            _factory.Services.GetRequiredService<ECommerce.API.Services.IDatabaseOperationGate>(),
             _factory.Services.GetRequiredService<ILogger<OrderExpirationBackgroundService>>());
 
         await expirationService.StartAsync(CancellationToken.None);
